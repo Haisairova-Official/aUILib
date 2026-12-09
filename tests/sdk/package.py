@@ -106,6 +106,10 @@ def main():
             [
                 "cc",
                 "-Os",
+                "-DAULC_SCI",
+                "-DAULC_PROG",
+                "-fno-asynchronous-unwind-tables",
+                "-fno-unwind-tables",
                 "-ffunction-sections",
                 "-fdata-sections",
                 "-fuse-ld=lld",
@@ -114,6 +118,7 @@ def main():
                 "-Iinclude",
                 ROOT / "samples/Aulc/main.c",
                 ROOT / "samples/Aulc/calc.c",
+                ROOT / "samples/Aulc/programmer.c",
                 *report["static_link"],
                 "-lm",
                 "-o",

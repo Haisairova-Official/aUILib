@@ -1,42 +1,56 @@
-# Aulc · C / aUILib
+# Aulc · 48.4 KiB 的桌面计算器
 
-Aulc 是一款按键即算的桌面计算器，支持小数、四则运算、百分比、正负号、退格和重复等号。点击右上角的半圆或太阳，明暗主题会从该按钮沿圆形边缘切换，约 320 ms。下面是 niri 200% 缩放下的窗口实拍。
+同一个 Linux x86-64 可执行文件包含普通计算、20 项科学运算和无符号整数计算。把窗口拉宽到 640 个逻辑像素即可展开左侧面板。标题旁边的数字来自运行中程序的实际文件大小，读取不到 /proc/self/exe 时隐藏。
 
-<img src="light.png" alt="浅色计算器，128 乘 32 等于 4096" width="310"> <img src="dark.png" alt="深色计算器" width="310">
+<img src="programmer.png" alt="Aulc 的程序员模式，32 位十六进制 DEADBEEF 转换为十进制 3,735,928,559" width="760">
 
-## 编译运行
+## 编译与体积
 
-在仓库根目录运行。需要 Linux Wayland 会话、C11 编译器、Python 3、LLD、pkg-config 及 Wayland、xkbcommon 和 PangoCairo 的开发文件。
+在仓库根目录执行。需要 C11 编译器、Python 3、LLD、pkg-config 和 Wayland、xkbcommon、PangoCairo 的开发文件。
 
 ```sh
 sh samples/Aulc/build.sh
-./build/Aulc/Aulc
-./build/Aulc/Aulc --dark
+./build/Aulc/Aulc --wide
+./build/Aulc/Aulc --programmer --dark
 ```
 
-应用代码在 [main.c](main.c) 和 [calc.c](calc.c)。[auimanifest.json](auimanifest.json) 只选用清单、动画、网格、窗口控件、键盘重复、窗口装饰协商和系统文字。构建器补齐命中测试、绘制和原生窗口等依赖。库代码仍是汇编。实测 Linux x86-64 可执行文件为 39,504 B，运行时使用系统 Wayland、xkbcommon、Pango、Cairo、GObject、libm、libc 和系统字体。无需另装 aUILib。截图和构建目录中的其他文件都无需随程序分发。
+省略启动参数时请求 388 × 580 的窄窗。合成器可以另行分配大小。用 `sh samples/Aulc/build.sh build/small basic` 单独构建普通版。第二个参数可选下列任一配置。
 
-在 niri 开启 `prefer-no-csd` 时，应用仍会请求客户端装饰，显示最小化、最大化和关闭。具体的窗口操作由合成器执行。如需将控件交给桌面，可在清单中把 `handoffWindowControls` 设为 true 再构建。
+| 配置 | 计算功能 | 最终单文件 | 比普通版增加 |
+|---|---|---:|---:|
+| basic | 普通 | 38,864 B | 0 B |
+| science | 普通、科学 | 44,360 B | 5,496 B |
+| programmer | 普通、程序员 | 44,984 B | 6,120 B |
+| full，默认 | 全部 | **49,512 B** | **10,648 B** |
 
-[切换中的窗口实拍](transition.png)。过渡使用按需选择的汇编 `aui_animate`，每次根据单调时钟推进，反向切换时从当前位置继续。应用只在过渡期间额外申请一块像素缓冲，完成后释放并恢复阻塞等待。
+以上为同一台 Linux x86-64 主机上使用 -Os、LLD、链接节回收和符号剥离得到的磁盘字节数，未用可执行压缩器。四份构建链接同一份按清单裁剪的汇编归档。科学函数与整数计算是 C 应用代码，可在编译时分别关闭。程序使用系统 Wayland、xkbcommon、Pango、Cairo、GObject、libm、libc 和字体，无需安装 aUILib 或随附资源包。文件大小不含系统库或运行时像素缓冲。
 
-## 操作
+## 科学计算
 
-| 按键 | 功能 |
-|---|---|
-| 数字、点、加减乘除、Enter 或等号 | 输入和运算。乘号也可以用 X |
-| Esc 或 C、Backspace、F9、% | 清空、退格、切换正负、百分比 |
-| Tab、Shift+Tab、方向键、空格 | 聚焦按键并操作 |
-| T | 切换明暗主题 |
+<img src="science.png" alt="角度模式下 sin(30°) 为 0.5" width="760">
 
-按下一个运算符即计算前一步，因而 2 + 3 × 4 = 20。加减百分数按左值计算，例如 200 + 10% = 220。输入最多 15 位十进制数字，内部使用 long double，显示最多保留 15 位有效数字。除零和溢出有中文提示，可以直接输入新数字。
+展开后按 F2 或点击「科学计算」，在 DEG 和 RAD 之间切换。支持正反三角、常用和自然对数、指数、平方与立方、开方、自定义幂、绝对值、倒数、阶乘、取余、π 和 e。先输入 30 再点 sin 得 0.5。用 xʸ 输入幂指数，也可以按 ^。
 
-## 测试
+## 程序员
+
+按 F3 或点击「程序员」。点 HEX、DEC、OCT 或 BIN 选择输入进制，F6 循环切换。四行同步显示同一整数。高于当前进制的数字键禁用，十六进制可直接键入 A 到 F。支持 AND、OR、XOR、NOT、左右移一位、取余和整数四则运算。选择 8、16、32 或 64 位决定计算范围，输入和运算只保留低位，加宽时补零，± 在当前位宽取补码负值。全部使用整数运算，可精确输入 18446744073709551615。
+
+窄窗会收起扩展面板，继续普通计算。程序员模式的值、进制和位宽独立保存，再次展开会恢复。
+
+## 普通计算与窗口
+
+<img src="light.png" alt="浅色计算器" width="310"> <img src="dark.png" alt="深色计算器" width="310">
+
+按运算符即结算上一步，因此 2 + 3 × 4 = 20。200 + 10% = 220。支持 15 位十进制数字输入与重复等号，内部使用 long double，显示最多 15 位有效数字。Esc 清空，Backspace 退格，F9 切换正负。Tab 移动焦点，空格激活。除零和溢出后可以直接输入新数字。
+
+按 T 或点击半圆切换明暗主题。[320 毫秒圆形过渡](transition.png)用汇编 aui_animate 驱动。临时像素缓冲在动画结束时释放，随后恢复阻塞等待。niri 开启 prefer-no-csd 时仍请求显示应用窗口控件，窗口操作由合成器执行。如需交给桌面，在 [auimanifest.json](auimanifest.json) 中将 handoffWindowControls 设为 true 后重建。
+
+## 复测
 
 ```sh
-cc -std=c11 -Wall -Wextra -Werror samples/Aulc/calc.c samples/Aulc/test_calc.c -lm -o build/Aulc/test
-./build/Aulc/test
-python3 -B tests/aulc.py --program build/Aulc/Aulc --out build/Aulc/captures
+python3 -B tests/aulc_size.py --out build/aulc-sizes
+python3 -B tests/aulc.py --program build/Aulc/Aulc --out build/Aulc/compact --prefer-no-csd
+python3 -B tests/aulc_wide.py --program build/Aulc/Aulc --out build/Aulc/wide
 ```
 
-第二项测试另需 niri、Xvfb、xauth、X11 和 XTest 开发文件、Pillow。它在私有显示器内分别验证键盘和鼠标输入，切换主题并截图，最后关闭窗口。Xvfb 不在 PATH 时可用 --xvfb 指定。追加 --prefer-no-csd 可验证 niri 的服务端装饰偏好，脚本会检查三枚控件、主题中间帧、空闲停止重绘，并点击窗口内关闭按钮。
+第一条命令运行模型测试、重建四种 ELF，核对可选代码、动态依赖和汇编归档，保存 sizes.json。后两条需要 niri、Xvfb、xauth、X11 和 XTest 开发文件以及 Pillow。它们在私有显示器里验证输入、窗口控件、过渡、进制、截断和缩放状态。截图是 200% 缩放下的真实窗口。

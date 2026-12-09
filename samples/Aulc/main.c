@@ -4,13 +4,37 @@
 #include "aui_decoration.h"
 #include "aui_widgets.h"
 #include "calc.h"
+#ifdef AULC_PROG
+#include "programmer.h"
+#endif
+#if defined(AULC_PROG) || defined(AULC_SCI)
+#define AULC_WIDE
+#include <sys/stat.h>
+#endif
 #include <math.h>
 #include <stdlib.h>
 #include <time.h>
 #include <stdio.h>
 #include <string.h>
 
-enum { KEYS = 20, THEME = KEYS, CLOSE, ZOOM, MINIMIZE, TARGETS };
+enum {
+    KEYS = 20,
+    THEME = KEYS,
+    CLOSE,
+    ZOOM,
+    MINIMIZE,
+    CAPTION_END,
+#ifdef AULC_WIDE
+    SCIENCE = CAPTION_END,
+    PROGRAMMER,
+    SETTINGS,
+    RADIX = SETTINGS + 4,
+    EXTRA = RADIX + 4,
+    TARGETS = EXTRA + 20
+#else
+    TARGETS = CAPTION_END
+#endif
+};
 static const char actions[] = "CB%/789*456-123+~0.=";
 static const char *const labels[KEYS] = {"AC", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5",
                                          "6",  "−", "1", "2", "3", "+", "±", "0", ".", "="};
@@ -25,6 +49,13 @@ static const Palette palettes[] = {
 typedef struct {
     void *window;
     Calc calc;
+#ifdef AULC_WIDE
+    int wide, program, radians;
+    char size[24];
+#endif
+#ifdef AULC_PROG
+    Program integer;
+#endif
     AuiMotion theme;
     int64_t last, next;
     int moving;
@@ -76,11 +107,52 @@ static void number(const Calc *calc, char out[128]) {
     strcpy(out, p);
 }
 
+static void button(App *a, AuiSurface *s, const Palette *p, int u, int i, AuiRect r,
+                   const char *label, int font, int enabled, uint32_t face, uint32_t ink) {
+#define B(n) scale(n, u)
+    if (enabled)
+        a->rect[i] = r;
+    int op = i < KEYS && i % 4 == 3, eq = i == 19;
+    int pressed = enabled && ((a->down == i && a->hover == i) || a->key == i);
+    int rounded = smaller(B(19), r.h / 2);
+    if (enabled && a->focus == i) {
+        int b = larger(1, B(3));
+        aui_round(s, &(AuiRect){r.x - b, r.y - b, r.w + 2 * b, r.h + 2 * b}, rounded + b,
+                  p->accent);
+    }
+    if (!enabled) {
+        face = p->paper;
+        ink = p->muted;
+    } else if (pressed) {
+        face = op ? 0xffc94612 : p->down;
+        if (op)
+            ink = 0xffffffff;
+    } else if (a->hover == i)
+        face = op ? (eq ? 0xffea5016 : (p == palettes ? 0xffffc49e : 0xff633c2b)) : p->hover;
+    if (!pressed) {
+        aui_round(s, &r, rounded, p->edge);
+        r.h -= larger(1, B(1));
+    } else
+        r.y += B(1);
+    aui_round(s, &r, rounded, face);
+    text(s, r, label, font, i < 3 || eq ? 600 : 500, ink, AUI_LABEL_CENTER);
+#undef B
+}
+
+#ifdef AULC_WIDE
+#include "wide.h"
+#endif
+
 static void paint(App *a, AuiSurface *s, int dark) {
     int w = s->width, h = s->height;
     int dpi = aui_window_scale(a->window);
     int u = larger(1, smaller(smaller(w * 120 / 320, h * 120 / 480), dpi * 3 / 2));
     u = smaller(u, larger(dpi, smaller(w * 120 / 388, h * 120 / 580)));
+#ifdef AULC_WIDE
+    a->wide = w >= scale(640, dpi);
+    if (a->wide)
+        u = larger(1, smaller(u, w * 120 / 640));
+#endif
 #define U(n) scale(n, u)
     const Palette *p = &palettes[dark];
     aui_round(s, &(AuiRect){0, 0, w, h}, 0, p->paper);
@@ -102,7 +174,7 @@ static void paint(App *a, AuiSurface *s, int dark) {
         aui_round(s, &tile, U(2), i == 3 ? p->ink : p->accent);
     }
     text(s, (AuiRect){pad + U(28), 0, U(100), a->header}, "Aulc", U(17), 650, p->ink, 0);
-    for (int i = THEME; i < TARGETS; i++) {
+    for (int i = THEME; i < CAPTION_END; i++) {
         AuiRect r = a->rect[i];
         if (!r.w)
             continue;
@@ -123,9 +195,28 @@ static void paint(App *a, AuiSurface *s, int dark) {
             aui_caption_icon(s, &r, i - CLOSE + 1, ink);
         }
     }
+#ifdef AULC_WIDE
+    if (a->wide) {
+        int gutter = U(24);
+        width = smaller((w - 2 * pad - gutter) / 2, U(490));
+        x = (w + gutter) / 2;
+        extended(a, s, p, u, (AuiRect){w - x - width, top, width, height}, gap);
+    }
+#endif
     char display[128], history[192];
-    calc_history(&a->calc, history, sizeof history);
-    number(&a->calc, display);
+#ifdef AULC_PROG
+    if (integer_mode(a)) {
+        char raw[96];
+        int base = prog_base(&a->integer);
+        prog_format(&a->integer, base, raw, sizeof raw);
+        prog_history(&a->integer, history, sizeof history);
+        grouped(raw, base, display);
+    } else
+#endif
+    {
+        calc_history(&a->calc, history, sizeof history);
+        number(&a->calc, display);
+    }
     text(s, (AuiRect){x + U(4), top - U(116), width - U(8), U(28)}, history, U(20), 450, p->muted,
          AUI_LABEL_RIGHT);
     text(s, (AuiRect){x + U(4), top - U(94), width - U(8), U(86)}, display, U(62), 550, p->ink,
@@ -135,31 +226,31 @@ static void paint(App *a, AuiSurface *s, int dark) {
         AuiRect r;
         if (!aui_grid_cell(&grid, i, &r))
             continue;
-        a->rect[i] = r;
         int op = i % 4 == 3, eq = i == 19;
-        int pressed = (a->down == i && a->hover == i) || a->key == i;
-        int rounded = smaller(U(19), r.h / 2);
-        uint32_t face = eq ? p->accent : op ? p->op : i < 3 ? p->fn : p->num;
-        uint32_t ink = eq ? 0xffffffff : op ? p->op_ink : p->ink;
-        if (a->focus == i) {
-            int b = larger(1, U(3));
-            aui_round(s, &(AuiRect){r.x - b, r.y - b, r.w + 2 * b, r.h + 2 * b}, rounded + b,
-                      p->accent);
-        }
-        if (pressed) {
-            face = op ? 0xffc94612 : p->down;
-            if (op)
-                ink = 0xffffffff;
-        } else if (a->hover == i)
-            face = op ? (eq ? 0xffea5016 : (dark ? 0xff633c2b : 0xffffc49e)) : p->hover;
-        if (!pressed) {
-            aui_round(s, &r, rounded, p->edge);
-            r.h -= larger(1, U(1));
-        } else
-            r.y += U(1);
-        aui_round(s, &r, rounded, face);
         int font = i == 0 ? 21 : i == 1 ? 23 : op ? 34 : 27;
-        text(s, r, labels[i], U(font), i < 3 || eq ? 600 : 500, ink, AUI_LABEL_CENTER);
+        const char *label = labels[i];
+        int enabled = 1;
+#ifdef AULC_PROG
+        if (integer_mode(a)) {
+            int base = prog_base(&a->integer);
+            if (i == 18)
+                label = "00";
+            if (i == 2) {
+                label = "mod";
+                font = 18;
+            }
+            if (actions[i] >= '0' && actions[i] <= '9')
+                enabled = actions[i] - '0' < base;
+        }
+#endif
+        button(a, s, p, u, i, r, label, U(font), enabled,
+               eq      ? p->accent
+               : op    ? p->op
+               : i < 3 ? p->fn
+                       : p->num,
+               eq   ? 0xffffffff
+               : op ? p->op_ink
+                    : p->ink);
     }
 #undef U
 }
@@ -230,9 +321,49 @@ static void apply(App *a, int i) {
         a->dirty = 1;
         return;
     }
-    if (i < 0 || i >= KEYS)
+    if (i < 0 || i >= TARGETS)
         return;
-    calc_key(&a->calc, actions[i]);
+#ifdef AULC_WIDE
+    if (i == SCIENCE || i == PROGRAMMER) {
+        page(a, i == PROGRAMMER);
+        return;
+    }
+#endif
+#ifdef AULC_PROG
+    if (integer_mode(a)) {
+        int k = 0;
+        if (i >= EXTRA && i < EXTRA + 12)
+            k = bit_keys[i - EXTRA];
+        else if (i >= RADIX && i < RADIX + 4)
+            k = base_keys[i - RADIX];
+        else if (i >= SETTINGS && i < SETTINGS + 4)
+            k = widths[i - SETTINGS];
+        else if (i < KEYS) {
+            k = i == 0 ? PROG_CLEAR : i == 1 ? PROG_BACK : i == 16 ? '_' : actions[i];
+            if (i == 18) {
+                prog_key(&a->integer, '0');
+                k = '0';
+            }
+        }
+        if (k)
+            prog_key(&a->integer, k);
+        if (a->trace) {
+            char raw[96];
+            int base = prog_base(&a->integer);
+            prog_format(&a->integer, base, raw, sizeof raw);
+            printf("DISPLAY [%s] base=%d bits=%d\n", raw, base, prog_width(&a->integer));
+        }
+        return;
+    }
+#endif
+#ifdef AULC_SCI
+    if (i >= EXTRA)
+        calc_science(&a->calc, science[i - EXTRA].op, !a->radians);
+    else if (i == SETTINGS || i == SETTINGS + 1)
+        a->radians = i - SETTINGS;
+#endif
+    if (i < KEYS)
+        calc_key(&a->calc, actions[i]);
     if (a->trace) {
         char raw[64];
         calc_display(&a->calc, raw, sizeof raw);
@@ -248,18 +379,72 @@ static void keyboard(App *a, AuiWindowEvent e) {
     if (e.modifiers & 12)
         return;
     int ch = e.unicode < 128 ? (int)e.unicode : 0;
+#ifdef AULC_WIDE
+    if (a->wide && e.value == AUI_KEY_PRESS) {
+#ifdef AULC_SCI
+        if (e.code == 0xffbf) {
+            page(a, 0);
+            return;
+        }
+        if (!a->program && ch == '^') {
+            apply(a, EXTRA + 10);
+            return;
+        }
+#endif
+#ifdef AULC_PROG
+        if (e.code == 0xffc0) {
+            page(a, 1);
+            return;
+        }
+        if (a->program) {
+            if (ch == '.' || ch == ',' || e.code == 0xffae)
+                return;
+            if (ch >= 'a' && ch <= 'f')
+                ch -= 32;
+            const char *pos = ch ? strchr(bit_keys, ch) : NULL;
+            if (pos) {
+                a->focus = -1;
+                a->key = EXTRA + (int)(pos - bit_keys);
+                apply(a, a->key);
+                return;
+            }
+            if (e.code == 0xffc3) {
+                int j = 0;
+                while (j < 3 && bases[j] != prog_base(&a->integer))
+                    j++;
+                apply(a, RADIX + (j + 1) % 4);
+                return;
+            }
+        }
+#endif
+    }
+#endif
     switch (e.code) {
     case 0xff09:
     case 0xfe20:
-        a->focus = (a->focus < 0 ? (e.modifiers & 1 ? KEYS - 1 : 0)
-                                 : (a->focus + (e.modifiers & 1 ? KEYS - 1 : 1)) % KEYS);
+        for (int n = 0; n < TARGETS; n++) {
+            int reverse = (e.modifiers & 1) || e.code == 0xfe20;
+            a->focus = a->focus < 0 ? (reverse ? TARGETS - 1 : 0)
+                                    : (a->focus + (reverse ? TARGETS - 1 : 1)) % TARGETS;
+            if (a->rect[a->focus].w && (a->focus < KEYS || a->focus >= CAPTION_END))
+                break;
+        }
         return;
     case 0xff51:
     case 0xff52:
     case 0xff53:
     case 0xff54:
-        a->focus =
-            a->focus < 0 ? 0 : (a->focus + KEYS + (int[]){-1, -4, 1, 4}[e.code - 0xff51]) % KEYS;
+        for (int n = 0; n < KEYS; n++) {
+            int start = 0;
+#ifdef AULC_WIDE
+            if (a->focus >= EXTRA)
+                start = EXTRA;
+#endif
+            int move = (int[]){-1, -4, 1, 4}[e.code - 0xff51];
+            a->focus = a->focus < 0 ? 0 : start + (a->focus - start + KEYS + move) % KEYS;
+            if (a->rect[a->focus].w)
+                break;
+        }
         return;
     case 0x20:
         if (a->focus >= 0 && e.value == AUI_KEY_PRESS)
@@ -310,7 +495,7 @@ static int event(App *a, AuiWindowEvent e) {
     case AUI_WIN_CLOSE:
         return 0;
     case AUI_WIN_RESIZE:
-        a->down = -1;
+        a->down = a->focus = a->hover = -1;
         break;
     case AUI_WIN_KEY:
         keyboard(a, e);
@@ -358,19 +543,50 @@ static int event(App *a, AuiWindowEvent e) {
 
 int main(int argc, char **argv) {
     App app = {.hover = -1, .down = -1, .focus = -1, .key = -1, .dirty = 1};
+    int width = 388;
+#ifdef AULC_WIDE
+    struct stat st;
+    if (stat("/proc/self/exe", &st) == 0)
+        snprintf(app.size, sizeof app.size, "%.1f KiB", (double)st.st_size / 1024);
+#if defined(AULC_PROG) && !defined(AULC_SCI)
+    app.program = 1;
+#endif
+#endif
     for (int i = 1; i < argc; i++) {
+#ifdef AULC_WIDE
+        if (!strcmp(argv[i], "--wide")) {
+            width = 760;
+            continue;
+        }
+#ifdef AULC_PROG
+        if (!strcmp(argv[i], "--programmer")) {
+            width = 760;
+            app.program = 1;
+            continue;
+        }
+#endif
+#endif
         if (!strcmp(argv[i], "--dark"))
             app.dark = 1;
         else if (!strcmp(argv[i], "--trace"))
             app.trace = 1;
         else {
-            fprintf(stderr, "usage: %s [--dark] [--trace]\n", argv[0]);
+            fprintf(stderr,
+                    "usage: %s [--dark] [--trace]"
+#ifdef AULC_WIDE
+                    " [--wide]"
+#endif
+#ifdef AULC_PROG
+                    " [--programmer]"
+#endif
+                    "\n",
+                    argv[0]);
             return 2;
         }
     }
     if (app.trace)
         setvbuf(stdout, NULL, _IOLBF, 0);
-    app.window = aui_window_create("Aulc", "org.auilib.Aulc", 388, 580);
+    app.window = aui_window_create("Aulc", "org.auilib.Aulc", width, 580);
     if (!app.window) {
         fputs("Cannot open Wayland window.\n", stderr);
         return 1;
