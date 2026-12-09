@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Aulc</title>
+<defs>
+<linearGradient id="night" x2=".52" y2="1">
+<stop stop-color="#343062"/><stop offset="1" stop-color="#171835"/>
+</linearGradient>
+<linearGradient id="ice" x1=".42" y1="0" x2=".6" y2="1">
+<stop stop-color="#ffffff"/><stop offset=".47" stop-color="#dff6ff"/><stop offset="1" stop-color="#8ebeff"/>
+</linearGradient>
+<linearGradient id="rose" x1="0" y1=".6" x2="1" y2=".15">
+<stop stop-color="#ff88ae"/><stop offset=".52" stop-color="#ffadcb"/><stop offset="1" stop-color="#ff7698"/>
+</linearGradient>
+</defs>
+<rect width="512" height="512" rx="120" fill="url(#night)"/>
+<g transform="translate(-21 -1) scale(1.08)" id="mark" stroke-linejoin="round" stroke-linecap="round">
+<path id="back" fill="url(#rose)" d="M64.7 348.7A214 61 -26 1 1 450.2 168.9L428.2 175.6A191 38 -26 1 0 85 337.9Z"/>
+<path id="shadow" fill="#615FB8" stroke="#615FB8" stroke-width="25" d="M109 366Q173 222 267 123Q287 101 311 105Q341 106 345 140L374 360Q375 373 362 373H321Q308 373 307 360L302 316L204 316L179 365Q174 375 162 375H116Q104 375 109 366Z M232 262L296 262L286 183Q258 219 232 262Z"/>
+<path id="letter" fill="url(#ice)" stroke="#FAFDFF" stroke-width="14" d="M109 356Q173 212 267 113Q287 91 311 95Q341 96 345 130L374 350Q375 363 362 363H321Q308 363 307 350L302 306L204 306L179 355Q174 365 162 365H116Q104 365 109 356Z M232 252L296 252L286 173Q258 209 232 252Z"/>
+<path id="edge" fill="none" stroke="#90AFE9" stroke-width="6" d="M109 356Q173 212 267 113Q287 91 311 95Q341 96 345 130L374 350Q375 363 362 363H321Q308 363 307 350L302 306L204 306L179 355Q174 365 162 365H116Q104 365 109 356Z M232 252L296 252L286 173Q258 209 232 252Z"/>
+<path id="ring" fill="url(#rose)" d="M448.3 159.2A214 61 -26 0 1 63.7 346.8L84.3 336.7A191 38 -26 0 0 427.7 169.3Z"/>
+<path id="shine" fill="none" stroke="#fff5fa" stroke-width="4" d="M419.6 190.4A191 38 -26 0 1 112.2 343M100.7 361.6A214 61 -26 0 0 441.6 191.1"/>
+</g>
+</svg>

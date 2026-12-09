@@ -30,8 +30,9 @@ printf '%s\n' '{ global: ANativeActivity_onCreate; local: *; };' > "$tmp/exports
     -Wl,-z,max-page-size=16384,-z,common-page-size=16384,-u,ANativeActivity_onCreate \
     -Wl,--version-script="$tmp/exports.map" -Wl,-Map="$out/Aulc.map" -o "$out/libaulc.so"
 
+"$tools/aapt2" compile --dir "$src/res" -o "$tmp/res.zip"
 "$tools/aapt2" link -I "$sdk/platforms/android-35/android.jar" \
-    --manifest "$src/AndroidManifest.xml" -o "$tmp/raw.apk"
+    --manifest "$src/AndroidManifest.xml" -o "$tmp/raw.apk" "$tmp/res.zip"
 # The package manager extracts the compressed .so on install. Its ELF LOAD
 # segments remain compatible with both 4 KiB and 16 KiB Android page sizes.
 python3 -B - "$tmp/raw.apk" "$out/libaulc.so" <<'PY'

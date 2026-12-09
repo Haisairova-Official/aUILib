@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="1.08" android:scaleY="1.08"
+        android:translateX="-21" android:translateY="-1">
+        <path android:pathData="M64.7 348.7A214 61 -26 1 1 450.2 168.9L428.2 175.6A191 38 -26 1 0 85 337.9Z"
+            >
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="65" android:startY="345" android:endX="447" android:endY="159"
+                    android:startColor="#FF88AE" android:centerColor="#FFADCB" android:endColor="#FF7698"/>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M109 366Q173 222 267 123Q287 101 311 105Q341 106 345 140L374 360Q375 373 362 373H321Q308 373 307 360L302 316L204 316L179 365Q174 375 162 375H116Q104 375 109 366Z M232 262L296 262L286 183Q258 219 232 262Z"
+            android:strokeColor="#615FB8" android:strokeWidth="25" android:strokeLineJoin="round" android:strokeLineCap="round" android:fillColor="#615FB8"/>
+        <path android:pathData="M109 356Q173 212 267 113Q287 91 311 95Q341 96 345 130L374 350Q375 363 362 363H321Q308 363 307 350L302 306L204 306L179 355Q174 365 162 365H116Q104 365 109 356Z M232 252L296 252L286 173Q258 209 232 252Z"
+            android:strokeColor="#FAFDFF" android:strokeWidth="14" android:strokeLineJoin="round" android:strokeLineCap="round"
+            >
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="220" android:startY="94" android:endX="260" android:endY="365"
+                    android:startColor="#FFFFFF" android:centerColor="#DFF6FF" android:endColor="#8EBEFF"/>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M109 356Q173 212 267 113Q287 91 311 95Q341 96 345 130L374 350Q375 363 362 363H321Q308 363 307 350L302 306L204 306L179 355Q174 365 162 365H116Q104 365 109 356Z M232 252L296 252L286 173Q258 209 232 252Z"
+            android:strokeColor="#90AFE9" android:strokeWidth="6" android:strokeLineJoin="round" android:strokeLineCap="round"/>
+        <path android:pathData="M448.3 159.2A214 61 -26 0 1 63.7 346.8L84.3 336.7A191 38 -26 0 0 427.7 169.3Z"
+            >
+            <aapt:attr name="android:fillColor">
+                <gradient android:startX="65" android:startY="345" android:endX="447" android:endY="159"
+                    android:startColor="#FF88AE" android:centerColor="#FFADCB" android:endColor="#FF7698"/>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M419.6 190.4A191 38 -26 0 1 112.2 343M100.7 361.6A214 61 -26 0 0 441.6 191.1"
+            android:strokeColor="#fff5fa" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round"/>
+    </group>
+</vector>

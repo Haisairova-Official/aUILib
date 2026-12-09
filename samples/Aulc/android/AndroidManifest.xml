@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.auilib.aulc" android:versionCode="1" android:versionName="1.0">
+    package="org.auilib.aulc" android:versionCode="2" android:versionName="1.1">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
-    <application android:label="Aulc" android:hasCode="false"
+    <application android:label="Aulc" android:icon="@mipmap/ic_launcher" android:hasCode="false"
         android:allowBackup="false" android:extractNativeLibs="true"
         android:enableOnBackInvokedCallback="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
