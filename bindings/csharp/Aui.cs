@@ -459,6 +459,19 @@ public unsafe struct AuiMultiEvent {
     public AuiChange* change;
 }
 [StructLayout(LayoutKind.Sequential)]
+public unsafe struct AuiDamage {
+    public int width;
+    public int height;
+    public int left0;
+    public int top0;
+    public int right0;
+    public int bottom0;
+    public int left1;
+    public int top1;
+    public int right1;
+    public int bottom1;
+}
+[StructLayout(LayoutKind.Sequential)]
 public unsafe struct AuiWaitSource {
     public IntPtr window;
     public ulong deadline_ms;
@@ -726,6 +739,7 @@ public static unsafe class Native {
     public const int AUI_MULTI_HIT = 7;
     public const int AUI_MULTI_UP = 8;
     public const int AUI_MULTI_DOWN = 9;
+    public const int AUI_WIN_FRAME = 21;
     public const int AUI_WAIT_READ = 1;
     public const int AUI_WAIT_WRITE = 4;
     public const int AUI_WAIT_ERROR = 8;
@@ -982,6 +996,12 @@ public static unsafe class Native {
     public static extern int aui_multi_edit(AuiMultiEdit* p0, AuiMultiEvent* p1);
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int aui_pango_geometry(IntPtr p0, AuiTextCell* p1, int p2, int p3);
+    [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int aui_damage(AuiDamage* p0, int p1, int p2, int p3, AuiRect* p4, AuiRect* p5);
+    [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int aui_window_slot(IntPtr p0);
+    [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int aui_window_frame(IntPtr p0, AuiRect* p1);
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern ulong aui_wait_now();
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]

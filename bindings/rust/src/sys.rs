@@ -611,6 +611,22 @@ const _: [(); 40] = [(); core::mem::size_of::<AuiMultiEvent>()];
 
 #[repr(C)]
 #[derive(Copy, Clone)]
+pub struct AuiDamage {
+    pub width: i32,
+    pub height: i32,
+    pub left0: i32,
+    pub top0: i32,
+    pub right0: i32,
+    pub bottom0: i32,
+    pub left1: i32,
+    pub top1: i32,
+    pub right1: i32,
+    pub bottom1: i32,
+}
+const _: [(); 40] = [(); core::mem::size_of::<AuiDamage>()];
+
+#[repr(C)]
+#[derive(Copy, Clone)]
 pub struct AuiWaitSource {
     pub window: *mut c_void,
     pub deadline_ms: u64,
@@ -901,6 +917,7 @@ pub const AUI_MULTI_CARET: i32 = 6;
 pub const AUI_MULTI_HIT: i32 = 7;
 pub const AUI_MULTI_UP: i32 = 8;
 pub const AUI_MULTI_DOWN: i32 = 9;
+pub const AUI_WIN_FRAME: i32 = 21;
 pub const AUI_WAIT_READ: i32 = 1;
 pub const AUI_WAIT_WRITE: i32 = 4;
 pub const AUI_WAIT_ERROR: i32 = 8;
@@ -1071,6 +1088,9 @@ unsafe extern "C" {
     pub fn aui_soft_wrap(p0: *mut AuiTextCell, p1: i32, p2: *const i32, p3: *const AuiSoftWrap) -> i32;
     pub fn aui_multi_edit(p0: *mut AuiMultiEdit, p1: *const AuiMultiEvent) -> i32;
     pub fn aui_pango_geometry(p0: *mut c_void, p1: *mut AuiTextCell, p2: i32, p3: i32) -> i32;
+    pub fn aui_damage(p0: *mut AuiDamage, p1: i32, p2: i32, p3: i32, p4: *const AuiRect, p5: *mut AuiRect) -> i32;
+    pub fn aui_window_slot(p0: *mut c_void) -> i32;
+    pub fn aui_window_frame(p0: *mut c_void, p1: *const AuiRect) -> i32;
     pub fn aui_wait_now() -> u64;
     pub fn aui_wait(p0: *mut AuiWaitSource, p1: i32, p2: i32) -> i32;
     pub fn aui_wake_open() -> i32;

@@ -63,6 +63,7 @@ EXTENSIONS = {
     "menu": ("ext/menu", "menu", "popup select"),
     "virtualList": ("ext/virtual", "virtual_list", ""),
     "multiEdit": ("ext/multiedit", "multi_edit", "multiline transaction textGeometry softWrap history"),
+    "damage": ("ext/damage", "damage", ""),
 }
 
 

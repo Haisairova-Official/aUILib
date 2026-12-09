@@ -73,7 +73,10 @@
 .if !\new
     li a2, 0
 .endif
-.if \version
+/* 0 = v1, 1 = negotiated seat version in s2, 2 = compositor version in t0. */
+.if \version == 2
+    mv a3, t0
+.elseif \version
     mv a3, s2
 .else
     li a3, 1
@@ -105,6 +108,13 @@ function aui_queue_event
     andi a4, a4, 127
     bne a4, a2, 1f
     sw a3, HEAD(a0)
+#ifdef AUI_PLATFORM_WLFRAME
+    lbu t0, FRAME_QUEUED(a0)
+    beqz t0, 8f
+    li t0, 2
+    sb t0, FRAME_QUEUED(a0)
+8:
+#endif
     sw zero, SERIAL(a0)
 #if defined(AUI_PLATFORM_WLCLIPBOARD) || defined(AUI_PLATFORM_WLREPEAT)
     li t0, 4096
@@ -209,11 +219,23 @@ endfunc aui_queue_event
     sd s2, 0(sp)
     sd t0, 8(sp)
     li t0, 1
+#ifdef AUI_PLATFORM_WLFRAME
+    bnez s6, 8f
+    li t1, 4
+    bltu s4, t1, 7f
+    mv t0, t1
+7:  sw t0, FRAME_VER(s0)
+8:
+#endif
     sd t0, 16(sp)
     sd zero, 24(sp)
     mv a0, s1
     mv a2, s7
+#ifdef AUI_PLATFORM_WLFRAME
+    ww_req 0, 1, 0, 2
+#else
     ww_req 0, 1
+#endif
     sd a0, COMP(s5)
     beqz a0, 5f
     li t0, WM-COMP
@@ -654,7 +676,12 @@ function WIN_CREATE
     beqz a0, .Lw_failed
     ww_got wl_surface_interface
     sd zero, 0(sp)
+#ifdef AUI_PLATFORM_WLFRAME
+    lw t0, FRAME_VER(s0)
+    ww_req 0, 1, 0, 2
+#else
     ww_req 0, 1
+#endif
     beqz a0, .Lw_failed
     sd a0, SURF(s0)
     sd a0, 8(sp)
@@ -809,6 +836,24 @@ function aui_window_poll
     sw zero, 28(s1)
     j .Lw_got
 .Lw_deliver:
+#ifdef AUI_PLATFORM_WLFRAME
+    lbu t0, FRAME_QUEUED(s0)
+    li t1, 2
+    bne t0, t1, 8f
+    li t0, 21
+    lw t1, FRAME_TIME(s0)
+    sw t0, 0(s1)
+    sw zero, 4(s1)
+    sw zero, 8(s1)
+    sw zero, 12(s1)
+    sw t1, 16(s1)
+    sw zero, 20(s1)
+    sw zero, 24(s1)
+    sw zero, 28(s1)
+    sb zero, FRAME_QUEUED(s0)
+    j .Lw_got
+8:
+#endif
 #ifdef AUI_PLATFORM_WLPAYLOAD
     slli t0, a2, 3
     add t0, t0, s7
@@ -830,6 +875,12 @@ function aui_window_poll
     sw a1, 4(s1)
     sw a3, 8(s1)
     sw a4, 12(s1)
+#ifdef AUI_PLATFORM_WLFRAME
+    li t0, 21
+    bne a0, t0, 8f
+    sb zero, FRAME_QUEUED(s0)
+8:
+#endif
     lw a0, 16(a2)
     lw a1, 20(a2)
     lw a3, 24(a2)
@@ -904,6 +955,15 @@ function aui_window_begin
 7:
 #endif
     addi s2, s0, SLOTS
+#ifdef AUI_PLATFORM_WLFRAME
+    lbu t0, FRAME_NEXT(s0)
+    beqz t0, 8f
+    lw t0, 48+24(s2)
+    bnez t0, 8f
+    addi s2, s2, 48
+    j 1f
+8:
+#endif
     lw t0, 24(s2)
     beqz t0, 1f
     addi s2, s2, 48
@@ -979,6 +1039,12 @@ function aui_window_begin
     ww_listen .Lw_buffer, s2
 .Lw_reuse:
     sd s2, ACTIVE(s0)
+#ifdef AUI_PLATFORM_WLFRAME
+    addi t0, s0, SLOTS
+    sub t0, t0, s2
+    seqz t0, t0
+    sb t0, FRAME_NEXT(s0)
+#endif
     ld t0, 8(s2)
     sd t0, 0(s1)
     sw s3, 8(s1)
@@ -1026,6 +1092,11 @@ function aui_window_present
     sd zero, 8(sp)
     sd zero, 16(sp)
     ww_req 1
+#ifdef AUI_PLATFORM_WLFRAME
+    lbu t0, FRAME_SENT(s0)
+    sb zero, FRAME_SENT(s0)
+    bnez t0, 8f
+#endif
     ld a0, SURF(s0)
     sd zero, 0(sp)
     sd zero, 8(sp)
@@ -1034,6 +1105,9 @@ function aui_window_present
     sd t0, 16(sp)
     sd t1, 24(sp)
     ww_req 2
+#ifdef AUI_PLATFORM_WLFRAME
+8:
+#endif
     ld a0, SURF(s0)
     ww_req 6
     ld a0, DISPLAY(s0)
@@ -1124,6 +1198,15 @@ endfunc aui_window_scale
 function aui_window_destroy
     ww_save
     beqz s0, 4f
+#ifdef AUI_PLATFORM_WLFRAME
+    li t0, FRAME_CB
+    add t0, t0, s0
+    ld a0, 0(t0)
+    beqz a0, 8f
+    sd zero, 0(t0)
+    call wl_proxy_destroy
+8:  mv a0, s0
+#endif
 #ifdef AUI_PLATFORM_WLGROUP
     call aui_group_retire
     beqz a0, 4f

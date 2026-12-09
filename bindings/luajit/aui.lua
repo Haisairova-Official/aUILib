@@ -407,6 +407,18 @@ typedef struct {
     const AuiChange* change;
 } AuiMultiEvent;
 typedef struct {
+    int width;
+    int height;
+    int left0;
+    int top0;
+    int right0;
+    int bottom0;
+    int left1;
+    int top1;
+    int right1;
+    int bottom1;
+} AuiDamage;
+typedef struct {
     void * window;
     uint64_t deadline_ms;
     int fd;
@@ -663,6 +675,7 @@ enum {
     AUI_MULTI_HIT = 7,
     AUI_MULTI_UP = 8,
     AUI_MULTI_DOWN = 9,
+    AUI_WIN_FRAME = 21,
     AUI_WAIT_READ = 1,
     AUI_WAIT_WRITE = 4,
     AUI_WAIT_ERROR = 8,
@@ -831,6 +844,9 @@ int aui_virtual_list(AuiVirtualList* p0, const AuiVirtualSource* p1);
 int aui_soft_wrap(AuiTextCell* p0, int p1, const int* p2, const AuiSoftWrap* p3);
 int aui_multi_edit(AuiMultiEdit* p0, const AuiMultiEvent* p1);
 int aui_pango_geometry(void * p0, AuiTextCell* p1, int p2, int p3);
+int aui_damage(AuiDamage* p0, int p1, int p2, int p3, const AuiRect* p4, AuiRect* p5);
+int aui_window_slot(void * p0);
+int aui_window_frame(void * p0, const AuiRect* p1);
 uint64_t aui_wait_now(void);
 int aui_wait(AuiWaitSource* p0, int p1, int p2);
 int aui_wake_open(void);

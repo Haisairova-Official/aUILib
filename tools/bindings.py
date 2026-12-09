@@ -81,7 +81,7 @@ def parse(path):
         functions[func]=(ret,[] if params=="void" else [parse_arg(a) for a in params.split(",")])
 
 for h in ("aui","aui_edit","aui_widgets","aui_route","aui_native","aui_wayland","aui_x11","aui_win32",
-          "aui_actions","aui_touch","aui_transaction","aui_geometry","aui_field","aui_history","aui_flex","aui_virtual","aui_multiedit","aui_pango_geometry","aui_wait","aui_wlgroup","aui_decoration","aui_android","aui_android_ime","aui_android_label","aui_ios",
+          "aui_actions","aui_touch","aui_transaction","aui_geometry","aui_field","aui_history","aui_flex","aui_virtual","aui_multiedit","aui_pango_geometry","aui_damage","aui_frame","aui_wait","aui_wlgroup","aui_decoration","aui_android","aui_android_ime","aui_android_label","aui_ios",
           "aui_portal","aui_atspi","aui_android_picker","aui_android_access","aui_ios_picker","aui_ios_access"):
     parse(ROOT/"include"/(h+".h"))
 expected=set(exports(definitions())+symbols(ADAPTERS))

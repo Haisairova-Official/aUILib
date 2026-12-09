@@ -44,6 +44,12 @@ aui_queue_event:
     cmp edx,[rdi+HEAD]
     jne 1f
     mov [rdi+HEAD],eax
+#ifdef AUI_PLATFORM_WLFRAME
+    cmp byte ptr [rdi+FRAME_QUEUED],0
+    je 8f
+    mov byte ptr [rdi+FRAME_QUEUED],2
+8:
+#endif
     mov dword ptr [rdi+SERIAL],0
 #ifdef AUI_PLATFORM_WLCLIPBOARD
     mov dword ptr [rdi+CLIP_SERIAL],0
@@ -140,10 +146,24 @@ fn .Lglobal
     mov rax,[rdx]
     mov [rsp],r13
     mov [rsp+8],rax
+#ifdef AUI_PLATFORM_WLFRAME
+    mov ecx,1
+    test ebx,ebx
+    jnz 8f
+    cmp dword ptr [rsp+40],4
+    jb 7f
+    mov ecx,4
+7:  mov [r12+FRAME_VER],ecx
+8:  mov [rsp+16],rcx
+    mov qword ptr [rsp+24],0
+    mov rdi,r15
+    req 0,1,0,ecx
+#else
     mov qword ptr [rsp+16],1
     mov qword ptr [rsp+24],0
     mov rdi,r15
     req 0,1
+#endif
     mov [r12+rbx+COMP],rax
     test rax,rax
     jz 5f
@@ -549,7 +569,12 @@ begin_aui WIN_CREATE
     jz .Lfailed
     mov rdx,[rip+wl_surface_interface@GOTPCREL]
     mov qword ptr [rsp],0
+#ifdef AUI_PLATFORM_WLFRAME
+    mov eax,[r12+FRAME_VER]
+    req 0,1,0,eax
+#else
     req 0,1
+#endif
     test rax,rax
     jz .Lfailed
     mov [r12+SURF],rax
@@ -704,6 +729,18 @@ begin_aui aui_window_poll
     mov dword ptr [r13],2
     jmp .Lgot
 .Ldeliver:
+#ifdef AUI_PLATFORM_WLFRAME
+    cmp byte ptr [r12+FRAME_QUEUED],2
+    jne 8f
+    pxor xmm0,xmm0
+    movups [r13],xmm0
+    movups [r13+16],xmm0
+    mov dword ptr [r13],21
+    mov eax,[r12+FRAME_TIME]
+    mov [r13+16],eax
+    jmp .LframeDelivered
+8:
+#endif
 #ifdef AUI_PLATFORM_WLPAYLOAD
     xor edx,edx
     xchg rdx,[r12+PAYLOADS+rax*8]
@@ -717,6 +754,12 @@ begin_aui aui_window_poll
     movups xmm1,[r12+rax+QUEUE+16]
     movups [r13],xmm0
     movups [r13+16],xmm1
+#ifdef AUI_PLATFORM_WLFRAME
+    cmp dword ptr [r13],21
+    jne .Lgot
+.LframeDelivered:
+    mov byte ptr [r12+FRAME_QUEUED],0
+#endif
 .Lgot:
     mov eax,1
     jmp .Lpolled
@@ -791,6 +834,15 @@ begin_aui aui_window_begin
 7:
 #endif
     lea r14,[r12+SLOTS]
+#ifdef AUI_PLATFORM_WLFRAME
+    cmp byte ptr [r12+FRAME_NEXT],0
+    je 8f
+    cmp dword ptr [r14+48+24],0
+    jne 8f
+    add r14,48
+    jmp 1f
+8:
+#endif
     cmp dword ptr [r14+24],0
     je 1f
     add r14,48
@@ -869,6 +921,11 @@ begin_aui aui_window_begin
     listen .Lbuffer,r14
 .Lreuse:
     mov [r12+ACTIVE],r14
+#ifdef AUI_PLATFORM_WLFRAME
+    lea rax,[r12+SLOTS]
+    cmp r14,rax
+    sete [r12+FRAME_NEXT]
+#endif
     mov rax,[r14+8]
     mov [r13],rax
     mov [r13+8],ebx
@@ -916,6 +973,11 @@ begin_aui aui_window_present
     mov dword ptr [rsp+8],0
     mov dword ptr [rsp+16],0
     req 1
+#ifdef AUI_PLATFORM_WLFRAME
+    cmp byte ptr [r12+FRAME_SENT],0
+    mov byte ptr [r12+FRAME_SENT],0
+    jnz 8f
+#endif
     mov rdi,[r12+SURF]
     mov dword ptr [rsp],0
     mov eax,[r12+WIDTH]
@@ -923,6 +985,9 @@ begin_aui aui_window_present
     mov eax,[r12+HEIGHT]
     mov [rsp+24],eax
     req 2
+#ifdef AUI_PLATFORM_WLFRAME
+8:
+#endif
     mov rdi,[r12+SURF]
     req 6
     mov rdi,[r12]
@@ -1008,6 +1073,14 @@ begin_aui aui_window_destroy
     test rdi,rdi
     jz 4f
     mov r12,rdi
+#ifdef AUI_PLATFORM_WLFRAME
+    xor edi,edi
+    xchg rdi,[r12+FRAME_CB]
+    test rdi,rdi
+    jz 8f
+    call wl_proxy_destroy@PLT
+8:  mov rdi,r12
+#endif
 #ifdef AUI_PLATFORM_WLGROUP
     call aui_group_retire
     test eax,eax

@@ -239,6 +239,14 @@ void form_draw(Form *f,const AuiSurface *s,const FormPainter *p){
     if(f->rows>1 && !f->busy)
         text(p,s,(AuiRect){m+20*u,69*u,w-20*u,7*u},f->status,3*u,500,accent,0);
 #endif
+#ifdef FORM_DAMAGE
+    form_draw_journal(f,s,p);
+}
+void form_draw_journal(Form *f,const AuiSurface *s,const FormPainter *p){
+    int u=f->unit,m=5*u,w=f->width-2*m;
+    const uint32_t ink=0xff172e38,muted=0xff4d656e,accent=0xff036c64;
+    const AuiTheme theme={accent,accent,0xff004f4d,0xffd3e2e0,0xffedf7fb,accent};
+#endif
     aui_round(s,&f->journal,2*u,0xffe5edeb);
 #ifdef AUI_USE_VIRTUALLIST
     form_scroll(f,0);

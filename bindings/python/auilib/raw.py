@@ -564,6 +564,21 @@ class AuiMultiEvent(Structure):
     ]
 assert sizeof(AuiMultiEvent) == 40
 
+class AuiDamage(Structure):
+    _fields_ = [
+        ("width", c_int),
+        ("height", c_int),
+        ("left0", c_int),
+        ("top0", c_int),
+        ("right0", c_int),
+        ("bottom0", c_int),
+        ("left1", c_int),
+        ("top1", c_int),
+        ("right1", c_int),
+        ("bottom1", c_int),
+    ]
+assert sizeof(AuiDamage) == 40
+
 class AuiWaitSource(Structure):
     _fields_ = [
         ("window", c_void_p),
@@ -846,6 +861,7 @@ AUI_MULTI_CARET = 6
 AUI_MULTI_HIT = 7
 AUI_MULTI_UP = 8
 AUI_MULTI_DOWN = 9
+AUI_WIN_FRAME = 21
 AUI_WAIT_READ = 1
 AUI_WAIT_WRITE = 4
 AUI_WAIT_ERROR = 8
@@ -1015,6 +1031,9 @@ SIGNATURES = {
     "aui_soft_wrap": (c_int, [POINTER(AuiTextCell), c_int, POINTER(c_int), POINTER(AuiSoftWrap)]),
     "aui_multi_edit": (c_int, [POINTER(AuiMultiEdit), POINTER(AuiMultiEvent)]),
     "aui_pango_geometry": (c_int, [c_void_p, POINTER(AuiTextCell), c_int, c_int]),
+    "aui_damage": (c_int, [POINTER(AuiDamage), c_int, c_int, c_int, POINTER(AuiRect), POINTER(AuiRect)]),
+    "aui_window_slot": (c_int, [c_void_p]),
+    "aui_window_frame": (c_int, [c_void_p, POINTER(AuiRect)]),
     "aui_wait_now": (c_uint64, []),
     "aui_wait": (c_int, [POINTER(AuiWaitSource), c_int, c_int]),
     "aui_wake_open": (c_int, []),

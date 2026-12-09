@@ -522,6 +522,20 @@ public final class Aui {
         public static final long rects = 24L;
         public static final long change = 32L;
     }
+    public static final class AuiDamage {
+        public static final int SIZE=40, ALIGN=4;
+        public static MemorySegment alloc(Arena a) { return a.allocate(SIZE, ALIGN); }
+        public static final long width = 0L;
+        public static final long height = 4L;
+        public static final long left0 = 8L;
+        public static final long top0 = 12L;
+        public static final long right0 = 16L;
+        public static final long bottom0 = 20L;
+        public static final long left1 = 24L;
+        public static final long top1 = 28L;
+        public static final long right1 = 32L;
+        public static final long bottom1 = 36L;
+    }
     public static final class AuiWaitSource {
         public static final int SIZE=32, ALIGN=8;
         public static MemorySegment alloc(Arena a) { return a.allocate(SIZE, ALIGN); }
@@ -796,6 +810,7 @@ public final class Aui {
     public static final int AUI_MULTI_HIT = 7;
     public static final int AUI_MULTI_UP = 8;
     public static final int AUI_MULTI_DOWN = 9;
+    public static final int AUI_WIN_FRAME = 21;
     public static final int AUI_WAIT_READ = 1;
     public static final int AUI_WAIT_WRITE = 4;
     public static final int AUI_WAIT_ERROR = 8;
@@ -1140,6 +1155,15 @@ public final class Aui {
     }
     public int aui_pango_geometry(MemorySegment p0, MemorySegment p1, int p2, int p3) throws Throwable {
         return (int) bind("aui_pango_geometry", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT, JAVA_INT)).invokeExact(p0, p1, p2, p3);
+    }
+    public int aui_damage(MemorySegment p0, int p1, int p2, int p3, MemorySegment p4, MemorySegment p5) throws Throwable {
+        return (int) bind("aui_damage", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS)).invokeExact(p0, p1, p2, p3, p4, p5);
+    }
+    public int aui_window_slot(MemorySegment p0) throws Throwable {
+        return (int) bind("aui_window_slot", FunctionDescriptor.of(JAVA_INT, ADDRESS)).invokeExact(p0);
+    }
+    public int aui_window_frame(MemorySegment p0, MemorySegment p1) throws Throwable {
+        return (int) bind("aui_window_frame", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS)).invokeExact(p0, p1);
     }
     public long aui_wait_now() throws Throwable {
         return (long) bind("aui_wait_now", FunctionDescriptor.of(JAVA_LONG)).invokeExact();

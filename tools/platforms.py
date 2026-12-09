@@ -19,6 +19,7 @@ ADAPTERS = {
     "ios": ("ios_create ios_destroy ios_redraw",
             ("-framework", "UIKit", "-framework", "Foundation", "-framework", "CoreGraphics", "-lobjc", "-lSystem")),
     "iosime": ("ios_text_create ios_text_frame ios_text_set ios_text_read ios_text_focus ios_text_destroy", ()),
+    "wlframe": ("window_slot window_frame", ()),
     "wlwindow": ("window_create window_destroy window_poll window_begin window_present window_action window_scale",
                  ("-lwayland-client", "-lc")),
     "wlwaitset": ("wait_now wait", ()),
@@ -48,6 +49,7 @@ PRIVATE = frozenset(("wldata", "wlpayload", "portalbus"))
 PUBLIC = tuple(name for name in ADAPTERS if name not in PRIVATE)
 # Space-separated edges may name multiple private or public dependencies.
 REQUIRES = {
+    "wlframe": "wlwindow",
     "atspiwait": "atspi",
     "portalfile": "portalbus",
     "portaluri": "portalbus",

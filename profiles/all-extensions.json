@@ -41,6 +41,7 @@
     "viewport": true
   },
   "extensions": {
+    "damage": true,
     "actions": true,
     "field": true,
     "flex": true,

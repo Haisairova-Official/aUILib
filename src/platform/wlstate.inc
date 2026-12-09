@@ -151,6 +151,17 @@
 .equ WP_GLOBAL,next_state+24
 .set next_state,next_state+32
 #endif
+#ifdef AUI_PLATFORM_WLFRAME
+/* Bytes 36..39 are padding in each 48-byte buffer slot. Slot cleanup
+ * only releases the proxy and mapping. These bytes belong to the window. */
+.equ FRAME_VER,SLOTS+36
+.equ FRAME_SENT,FRAME_VER+1
+.equ FRAME_NEXT,FRAME_VER+2
+.equ FRAME_QUEUED,FRAME_VER+3   /* 1 in ring, 2 lost to RESET */
+.equ FRAME_TIME,SLOTS+48+36
+.equ FRAME_CB,next_state
+.set next_state,next_state+8
+#endif
 .equ WINDOW_BYTES,next_state
 .macro internal name
 .hidden \name

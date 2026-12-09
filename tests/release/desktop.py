@@ -134,10 +134,16 @@ def trial(args, env, out, mode, press, idle=0):
                     time.sleep(0.08)
                 until(p, trace, "PREVIEW progress=1000 done=1 retry=0")
                 time.sleep(0.25)
+                before_scroll = stats(p.pid)
                 for i in range(args.frames):
                     press(4 + (i // 10) % 2)
                     time.sleep(0.06)
                 time.sleep(0.3)
+                after_scroll = stats(p.pid)
+                assert before_scroll.keys() == after_scroll.keys()
+                result["scroll_cpu_ns"] = sum(
+                    after_scroll[k][0] - v[0] for k, v in before_scroll.items()
+                )
             proc = Path(f"/proc/{p.pid}")
             result["memory_kib"] = {
                 k: int(v)
@@ -242,6 +248,8 @@ def frames(out, n):
     w, h, stride = map(int, buffers[0])
     assert pools == [h * stride] * 2 and stride == 4 * w
     durations = []
+    areas = []
+    attached_ids = []
     start = None
     attached = False
     for line in wire.splitlines():
@@ -249,17 +257,39 @@ def frames(out, n):
             assert start is None, "Overlapping scroll gestures"
             start = clock_us(line)
             attached = False
+            area = None
         elif start is not None and ".attach(wl_buffer" in line:
             attached = True
+            attached_ids.append(int(re.search(r"attach\(wl_buffer[#@](\d+)", line)[1]))
+        elif start is not None and ".damage_buffer(" in line:
+            x, y, rw, rh = map(
+                int, re.search(r"damage_buffer\((.*?)\)", line)[1].split(", ")
+            )
+            assert 0 <= x < x + rw <= w and 0 <= y < y + rh <= h
+            area = rw * rh
+        elif start is not None and ".damage(" in line:
+            # The legacy path always repaints the entire buffer. Its damage
+            # protocol uses logical surface coordinates instead of pixels.
+            assert ".damage(0, 0, " in line
+            area = w * h
         elif start is not None and "wl_surface" in line and ".commit(" in line:
             assert attached, "Scroll commit had no attached pixel buffer"
             dt = (clock_us(line) - start) % 86_400_000_000
             assert dt < 1_000_000, "Unexpected clock jump or delayed frame"
+            assert area is not None
+            areas.append(area)
             durations.append(dt)
             start = None
     assert len(durations) == n and start is None
     (out / "scroll-us.json").write_text(
-        json.dumps({"axis_to_commit_us": durations, "positions": positions})
+        json.dumps(
+            {
+                "axis_to_commit_us": durations,
+                "positions": positions,
+                "dirty_pixels": areas,
+                "buffer_ids": attached_ids,
+            }
+        )
     )
     return {
         "buffer": {
@@ -271,6 +301,9 @@ def frames(out, n):
         },
         "scroll": {
             "axis_events": n,
+            "submitted_pixels": sum(areas),
+            "surface_pixels": n * w * h,
+            "buffer_switches": sum(a != b for a, b in itertools.pairwise(attached_ids)),
             "commits": len(durations),
             "rows": int(state[-1][0]),
             "min_pos": min(positions),
@@ -318,6 +351,10 @@ def describe(args, out, values, digest):
             **run["memory_kib"],
             scope="/proc/PID/status KiB after preview and scrolling, before exit, no heaptrack.",
         ),
+        scroll_cpu={
+            "ns": run["scroll_cpu_ns"],
+            "scope": "Sum of per-thread schedstat runtime from before the first scroll to 300 ms after the input sequence. No heaptrack.",
+        },
         **frames(out, args.frames),
     )
     if args.heaptrack:

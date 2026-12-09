@@ -2,7 +2,7 @@
   "version": 2,
   "platforms": [
     "atspi", "atspiwait", "pangogeometry", "pangotext", "portalfile", "portaluri", "wayland",
-    "wlclipboard", "wldecoration", "wldnd", "wlgroup", "wlime",
+    "wlclipboard", "wldecoration", "wldnd", "wlframe", "wlgroup", "wlime",
     "wlkeyboard", "wlparent", "wlpopup", "wlrepeat", "wlwaitset",
     "wlwake", "wlwindow", "x11"
   ]

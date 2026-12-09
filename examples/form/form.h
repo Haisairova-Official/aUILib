@@ -67,4 +67,8 @@ void form_note(Form *,const char *line);
 void form_update(Form *,int progress,const char *line,int done);
 void form_scroll(Form *,int delta);
 void form_draw(Form *,const AuiSurface *,const FormPainter *);
+#if defined(AUI_PLATFORM_WLFRAME) && defined(AUI_USE_DAMAGE) && defined(AUI_USE_SCROLLPAINT)
+#define FORM_DAMAGE 1
+void form_draw_journal(Form *,const AuiSurface *,const FormPainter *);
+#endif
 #endif

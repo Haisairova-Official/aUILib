@@ -4,6 +4,12 @@
 #include "aui_decoration.h"
 #include "aui_portal.h"
 #include "aui_wait.h"
+#ifdef AUI_PLATFORM_WLFRAME
+#include "aui_frame.h"
+#endif
+#ifdef FORM_DAMAGE
+#include "aui_damage.h"
+#endif
 #include <pango/pangocairo.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,6 +32,12 @@ typedef struct {
     Preview job;
 #endif
     int trace,sync,dirty,pressed,paste_id;
+#ifdef AUI_PLATFORM_WLFRAME
+    int frame_pending;
+#endif
+#ifdef FORM_DAMAGE
+    AuiDamage damage;
+#endif
     uint64_t paste_revision;
 #ifdef AUI_PLATFORM_PORTALFILE
     void *request;
@@ -118,12 +130,45 @@ static void draw_field(void *ctx,const AuiSurface *s,PathField *path,int u){
     }
     g_object_unref(layout);cairo_destroy(cr);cairo_surface_flush(image);cairo_surface_destroy(image);
 }
+#ifdef FORM_DAMAGE
+/* A pending full paint always wins over later scrolls. Either buffer may
+ * still contain an older layout, even after the other has been repaired. */
+enum { JOURNAL_ONLY=2 };
+static const AuiRect *journal_repair(Desktop *d,const AuiSurface *s,AuiRect *repair){
+    Form *f=&d->form;
+    int scroll=d->dirty==JOURNAL_ONLY && !d->sync && !f->menu.choice.open &&
+               f->unit && f->width==s->width && f->height==s->height;
+    int slot=aui_window_slot(d->window);
+    const AuiRect *change=scroll?&f->journal:NULL;
+    if(aui_damage(&d->damage,slot,s->width,s->height,change,repair)!=1){
+        d->damage=(AuiDamage){0};
+        *repair=(AuiRect){0,0,s->width,s->height};
+        return NULL;
+    }
+    return change;
+}
+#endif
 static int render(Desktop *d){
+#ifdef AUI_PLATFORM_WLFRAME
+    /* A release grants storage, not a frame. Do not arm before begin. */
+    if(d->frame_pending)return 0;
+#endif
     AuiSurface s;
     int ok=aui_window_begin(d->window,&s);
     if(ok<=0)return ok;
     int scale=aui_window_scale(d->window);
     Form *f=&d->form;
+#ifdef FORM_DAMAGE
+    AuiRect repair;
+    const AuiRect *change=journal_repair(d,&s,&repair);
+    if(change && repair.x==change->x && repair.y==change->y &&
+       repair.w==change->w && repair.h==change->h){
+        /* Restore the paper under the rounded corners before drawing. */
+        aui_round(&s,&repair,0,0xfff3f6f5);
+        form_draw_journal(f,&s,&(FormPainter){d,label,draw_field});
+        goto submit;
+    }
+#endif
     if(form_layout(f,s.width,s.height,MAX(1,(4*scale+60)/120)))
         form_draw(f,&s,&(FormPainter){d,label,draw_field});
     else aui_round(&s,&(AuiRect){0,0,s.width,s.height},0,0xfff3f6f5);
@@ -154,13 +199,20 @@ static int render(Desktop *d){
         if(d->trace)printf("FOCUS id=%d enabled=%d scale=%d\n",id,enabled,scale);
         d->sync=0;
     }
-#if defined(AUI_PLATFORM_WLWAKE) && defined(AUI_USE_SCROLLPAINT)
-    if(d->trace)printf("FRAME w=%d h=%d unit=%d offsets=%d,%d rows=%d pos=%d focus=%d\n",
-        s.width,s.height,f->unit,f->path[0].doc.offset,f->path[1].doc.offset,f->rows,f->scroll.pos,f->focus);
-#endif
 #ifdef AUI_PLATFORM_ATSPI
     reader_sync(d);
     reader_ring(d,&s);
+#endif
+#ifdef FORM_DAMAGE
+submit:
+    /* Repair can be larger than the change since the preceding commit. */
+    d->frame_pending=aui_window_frame(d->window,change)==1;
+#elif defined(AUI_PLATFORM_WLFRAME)
+    d->frame_pending=aui_window_frame(d->window,NULL)==1;
+#endif
+#if defined(AUI_PLATFORM_WLWAKE) && defined(AUI_USE_SCROLLPAINT)
+    if(d->trace)printf("FRAME w=%d h=%d unit=%d offsets=%d,%d rows=%d pos=%d focus=%d\n",
+        s.width,s.height,f->unit,f->path[0].doc.offset,f->path[1].doc.offset,f->rows,f->scroll.pos,f->focus);
 #endif
     d->dirty=0;return aui_window_present(d->window)?1:-1;
 }
@@ -228,7 +280,12 @@ static void key(Desktop *d,AuiWindowEvent e){
     };
     AuiActionEvent k={AUI_ACTION_KEY,(int)e.code,e.value,(e.modifiers&1)|((e.modifiers&4)?2:0),e.serial,0,0};
     int command=aui_action_match(&k,map,COUNT(map));
-    if(f->busy)return;
+    if(f->busy){
+#ifdef AUI_PLATFORM_WLWAKE
+        if(e.code==0xff1b)preview_cancel(&d->job,f);
+#endif
+        return;
+    }
     if(command==1){form_focus(f,f->focus==1?2:1);return;}
     if(f->focus<1 || f->focus>2)return;
     PathField *p=&f->path[f->focus-1];
@@ -395,7 +452,6 @@ int main(int argc,char **argv){
 #ifdef AUI_PLATFORM_WLWAKE
     d.job.wake=aui_wake_open();
     if(d.job.wake<0){aui_window_destroy(d.window);return 1;}
-    d.job.queue=g_async_queue_new_full(g_free);
 
 #endif
 #ifdef AUI_PLATFORM_WLDND
@@ -410,6 +466,16 @@ int main(int argc,char **argv){
         if(got<0){rc=1;break;}
         if(!got)continue;
         if(e.kind==AUI_WIN_CLOSE)break;
+#ifdef AUI_PLATFORM_WLFRAME
+        if(e.kind==AUI_WIN_FRAME){
+            d.frame_pending=0;
+            if(d.dirty && render(&d)<0){rc=1;break;}
+            continue;
+        }
+#endif
+#ifdef FORM_DAMAGE
+        int journal_only=0;
+#endif
         if(!d.form.unit && e.kind!=AUI_WIN_RESIZE && e.kind!=AUI_WIN_READY)continue;
         if(e.kind==AUI_WIN_BUTTON && e.code==0x110 && e.value && e.y>=0 && e.y<d.caption_height &&
            !d.form.menu.choice.open && (aui_window_decoration(d.window,AUI_DECOR_QUERY)&AUI_DECOR_DRAW)){
@@ -426,17 +492,34 @@ int main(int argc,char **argv){
 #endif
         switch(e.kind){
         case AUI_WIN_RESIZE:d.sync=1;break;
-        case AUI_WIN_READY:if(!d.dirty)continue;break;
+        case AUI_WIN_READY:
+            if(!d.dirty)continue;
+#ifdef FORM_DAMAGE
+            journal_only=d.dirty==JOURNAL_ONLY;
+#endif
+            break;
         case AUI_WIN_IME:if(!input_batch(&d))continue;break;
         case AUI_WIN_KEY:
             if(!e.value)continue;
             key(&d,e);d.sync=2;break;
-        case AUI_WIN_BUTTON:case AUI_WIN_MOTION:pointer(&d,e);break;
+        case AUI_WIN_BUTTON:case AUI_WIN_MOTION:
+#ifdef FORM_DAMAGE
+            journal_only=d.form.scroll.drag;
+#endif
+            pointer(&d,e);
+#ifdef FORM_DAMAGE
+            journal_only|=d.form.scroll.drag;
+#endif
+            break;
         case AUI_WIN_WHEEL:
             if(e.code!=0)continue;
             /* wl_pointer.axis is a signed 24.8 distance. A 15-unit
              * mouse detent advances three rows, scaling smaller distances proportionally. */
-            form_scroll(&d.form,(int)((int64_t)e.value*18*d.form.unit/3840));break;
+            form_scroll(&d.form,(int)((int64_t)e.value*18*d.form.unit/3840));
+#ifdef FORM_DAMAGE
+            journal_only=1;
+#endif
+            break;
 #ifdef AUI_PLATFORM_WLDND
         case AUI_WIN_DROP:{
             int n=0,id=0;
@@ -468,7 +551,11 @@ int main(int argc,char **argv){
             break;
         default:continue;
         }
+#ifdef FORM_DAMAGE
+        d.dirty=journal_only && d.dirty!=1?JOURNAL_ONLY:1;
+#else
         d.dirty=1;
+#endif
         if(render(&d)<0){rc=1;break;}
     }
     if(d.trace)printf("FINAL 1=[%s] 2=[%s]\n",d.form.path[0].path,d.form.path[1].path);

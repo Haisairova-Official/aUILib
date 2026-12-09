@@ -98,6 +98,13 @@ function aui_queue_event
     b.ne 1f
     /* Overflow invalidates the old authorization serials and payloads. */
     str w3, [x0, HEAD]
+#ifdef AUI_PLATFORM_WLFRAME
+    ldrb w5, [x0, FRAME_QUEUED]
+    cbz w5, 8f
+    mov w5, 2
+    strb w5, [x0, FRAME_QUEUED]
+8:
+#endif
     str wzr, [x0, SERIAL]
 #ifdef AUI_PLATFORM_WLCLIPBOARD
     str wzr, [x0, CLIP_SERIAL]
@@ -185,10 +192,22 @@ endfunc aui_queue_event
     ldr x6, [x26]
     stp x21, x6, [sp]
     mov x6, 1
+#ifdef AUI_PLATFORM_WLFRAME
+    cbnz x25, 8f
+    cmp w23, 4
+    b.lo 7f
+    mov x6, 4
+7:  str w6, [x19, FRAME_VER]
+8:
+#endif
     stp x6, xzr, [sp, 16]
     mov x0, x20
     mov x2, x26
+#ifdef AUI_PLATFORM_WLFRAME
+    ww_req 0, 1, 0, w6
+#else
     ww_req 0, 1
+#endif
     str x0, [x24, COMP]
     cbz x0, 5f
     cmp x25, WM-COMP
@@ -603,7 +622,12 @@ function WIN_CREATE
     cbz x0, .Lw_failed
     ww_got wl_surface_interface
     str xzr, [sp]
+#ifdef AUI_PLATFORM_WLFRAME
+    ldr w6, [x19, FRAME_VER]
+    ww_req 0, 1, 0, w6
+#else
     ww_req 0, 1
+#endif
     cbz x0, .Lw_failed
     str x0, [x19, SURF]
     str x0, [sp, 8]
@@ -746,6 +770,17 @@ function aui_window_poll
     stp xzr, xzr, [x20, 16]
     b .Lw_got
 .Lw_deliver:
+#ifdef AUI_PLATFORM_WLFRAME
+    ldrb w6, [x19, FRAME_QUEUED]
+    cmp w6, 2
+    b.ne 8f
+    mov x3, 21
+    ldr w4, [x19, FRAME_TIME]
+    stp x3, xzr, [x20]
+    stp x4, xzr, [x20, 16]
+    b .Lw_frame_delivered
+8:
+#endif
 #ifdef AUI_PLATFORM_WLPAYLOAD
     add x3, x19, x2, lsl 3
     ldr x4, [x3, PAYLOADS]
@@ -760,6 +795,12 @@ function aui_window_poll
     ldp x5, x6, [x2, QUEUE+16]
     stp x3, x4, [x20]
     stp x5, x6, [x20, 16]
+#ifdef AUI_PLATFORM_WLFRAME
+    cmp w3, 21
+    b.ne .Lw_got
+.Lw_frame_delivered:
+    strb wzr, [x19, FRAME_QUEUED]
+#endif
 .Lw_got:
     mov w0, 1
     b .Lw_polled
@@ -823,6 +864,15 @@ function aui_window_begin
 7:
 #endif
     add x21, x19, SLOTS
+#ifdef AUI_PLATFORM_WLFRAME
+    ldrb w6, [x19, FRAME_NEXT]
+    cbz w6, 8f
+    ldr w6, [x21, 48+24]
+    cbnz w6, 8f
+    add x21, x21, 48
+    b 1f
+8:
+#endif
     ldr w6, [x21, 24]
     cbz w6, 1f
     add x21, x21, 48
@@ -893,6 +943,12 @@ function aui_window_begin
     ww_listen .Lw_buffer, x21
 .Lw_reuse:
     str x21, [x19, ACTIVE]
+#ifdef AUI_PLATFORM_WLFRAME
+    add x6, x19, SLOTS
+    cmp x21, x6
+    cset w6, eq
+    strb w6, [x19, FRAME_NEXT]
+#endif
     ldr x6, [x21, 8]
     str x6, [x20]
     stp w22, w23, [x20, 8]
@@ -935,11 +991,19 @@ function aui_window_present
     stp x6, xzr, [sp]
     str xzr, [sp, 16]
     ww_req 1
+#ifdef AUI_PLATFORM_WLFRAME
+    ldrb w6, [x19, FRAME_SENT]
+    strb wzr, [x19, FRAME_SENT]
+    cbnz w6, 8f
+#endif
     ldr x0, [x19, SURF]
     stp xzr, xzr, [sp]
     ldp w6, w7, [x19, WIDTH]
     stp x6, x7, [sp, 16]
     ww_req 2
+#ifdef AUI_PLATFORM_WLFRAME
+8:
+#endif
     ldr x0, [x19, SURF]
     ww_req 6
     ldr x0, [x19, DISPLAY]
@@ -1027,6 +1091,13 @@ endfunc aui_window_scale
 function aui_window_destroy
     ww_save
     cbz x19, 4f
+#ifdef AUI_PLATFORM_WLFRAME
+    ldr x0, [x19, FRAME_CB]
+    cbz x0, 8f
+    str xzr, [x19, FRAME_CB]
+    bl wl_proxy_destroy
+8:  mov x0, x19
+#endif
 #ifdef AUI_PLATFORM_WLGROUP
     bl aui_group_retire
     cbz w0, 4f
