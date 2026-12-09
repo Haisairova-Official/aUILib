@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "modules": {
+    "grid": true,
+    "caption": true,
+    "captionIcon": true
+  },
+  "platforms": ["wlrepeat", "wldecoration", "pangotext"]
+}
