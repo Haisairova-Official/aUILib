@@ -35,7 +35,11 @@ int form_init(Form *f){
 #ifdef AUI_USE_MENU
     f->menu.choice.selected=-1;
 #endif
+#ifdef AUI_PLATFORM_WLWAKE
+    form_note(f,"将目录拖到输入框，或点击“选择”。预览不会写入文件。");
+#else
     form_note(f,"等待选择源目录和输出目录");
+#endif
     form_focus(f,1);
     return 1;
 }
@@ -71,8 +75,15 @@ int form_replace(Form *f,int id,const char *text){
 }
 void form_scroll(Form *f,int delta){
 #ifdef AUI_USE_VIRTUALLIST
-    if(f->journal.h>0)
+    if(f->journal.h>0){
         aui_virtual_list(&f->list,&(AuiVirtualSource){NULL,f->base,f->rows,6*f->unit,f->journal.h,delta});
+#ifdef AUI_USE_SCROLLPAINT
+        int u=f->unit;
+        f->bar=(AuiRect){f->journal.x+f->journal.w-4*u,f->journal.y+u,3*u,f->journal.h-2*u};
+        aui_scroll_range(&f->scroll,f->rows*6*u,f->journal.h);
+        f->scroll.pos=f->list.visible_first*6*u+f->list.offset;
+#endif
+    }
 #else
     (void)f;(void)delta;
 #endif
@@ -213,19 +224,34 @@ void form_draw(Form *f,const AuiSurface *s,const FormPainter *p){
         AuiRect r=f->buttons[i].bounds;
         if(i<2)aui_round(s,&r,2*u,0xffdaeae6);
         else aui_paint_dpi(s,&f->buttons[i],&theme,f->busy?AUI_PRESSED:0,u*24);
-        text(p,s,r,i==2?(f->busy?"处理中":"开始"):"选择",4*u,600,i==2?0xffffffff:accent,1);
+#ifdef AUI_PLATFORM_WLWAKE
+        const char *start=f->busy?"读取中":"预览";
+#else
+        const char *start=f->busy?"处理中":"开始";
+#endif
+        text(p,s,r,i==2?start:"选择",4*u,600,i==2?0xffffffff:accent,1);
     }
     char pct[24];snprintf(pct,sizeof pct,"进度   %d%%",f->progress/10);
     text(p,s,(AuiRect){m,54*u,f->track.w,7*u},pct,3*u,600,ink,0);
     aui_progress(s,&f->track,f->progress,&theme);
     text(p,s,(AuiRect){m,69*u,w,7*u},"运行记录",4*u,600,ink,0);
+#ifdef AUI_PLATFORM_WLWAKE
+    if(f->rows>1 && !f->busy)
+        text(p,s,(AuiRect){m+20*u,69*u,w-20*u,7*u},f->status,3*u,500,accent,0);
+#endif
     aui_round(s,&f->journal,2*u,0xffe5edeb);
 #ifdef AUI_USE_VIRTUALLIST
     form_scroll(f,0);
+#ifdef AUI_USE_SCROLLPAINT
+    aui_scroll_paint(s,&f->scroll,&f->bar,&theme);
+#endif
     for(int i=f->list.first;i<f->list.last;i++){
         int y=f->list.first_y+(i-f->list.first)*6*u;
         if(y<0 || y+6*u>f->journal.h)continue;
         AuiRect r={m+2*u,f->journal.y+y,w-4*u,6*u};
+#ifdef AUI_USE_SCROLLPAINT
+        r.w-=3*u;
+#endif
         text(p,s,r,f->log[(f->base+i-1)%FORM_ROWS],3*u,400,muted,0);
     }
 #else

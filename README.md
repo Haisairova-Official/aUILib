@@ -4,6 +4,17 @@ aUILib 是一个手写汇编的 Fluent 风格 UI 库。Linux 核心面向 x86-64
 
 <img src="docs/material-studio.png" alt="Material Studio 在山景上绘制毛玻璃面板，可调节模糊半径和着色层透明度" width="560">
 
+## 单文件分发
+
+把用到的汇编模块直接链接进应用，用户无需另装 aUILib。Linux x86-64 的只读目录预览为 **76,608 字节**，含 C 宿主、中文输入、剪贴板、拖放、系统目录选择、后台唤醒及滚动日志。运行依赖系统 Wayland、xkbcommon、Pango/Cairo、GLib、GObject 和 libc。系统选择器不可用时可以手动输入。
+
+```sh
+sh examples/form/linux.sh build/form profiles/tea-preview.json
+./build/form/example
+```
+
+[各目标实测和复建](docs/release.md) · [平台进度和待验项目](docs/next-plan.md) · [表单控件](docs/forms.md) · [系统服务](docs/services.md) · [移动端增量](docs/mobile-cost.md)
+
 ## Linux 原生输入示例
 
 在原生 Wayland 窗口内使用输入法、Ctrl+C/X/V、文本与 URI 列表拖放、按键重复。四个选项可以单独编译。示例使用 C，窗口、事件、数据交换和编辑器均由汇编实现。运行前准备 Wayland、XKB、Pango/Cairo 开发库及 LLD。
@@ -45,7 +56,7 @@ python3 build.py static --manifest profiles/form.json --output build/form
 
 ## 有多小
 
-这是本次构建的文件大小，未经压缩，不含系统库和字体。合计超过 100,000 字节，[构建脚本](build.py)就会报错。
+以下是 Material Studio 配置的文件大小，未经压缩，不含系统库和字体。其他配置的门槛见[发布记录](docs/release.md)。
 
 | x86-64 | 动态库 | 加上演示程序 |
 | --- | ---: | ---: |

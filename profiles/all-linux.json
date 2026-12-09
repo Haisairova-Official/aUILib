@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "platforms": [
+    "atspi", "pangotext", "portalfile", "portaluri", "wayland",
+    "wlclipboard", "wldecoration", "wldnd", "wlgroup", "wlime",
+    "wlkeyboard", "wlparent", "wlpopup", "wlrepeat", "wlwaitset",
+    "wlwake", "wlwindow", "x11"
+  ]
+}

@@ -124,7 +124,7 @@ output "winit" {
 animations { off; }
 layout { default-column-width { proportion 1.0; }; }
 """)
-    if "--drag" in sys.argv:
+    if "--drag" in sys.argv or "--tea" in sys.argv:
         p = Path("niri.kdl")
         p.write_text(p.read_text().replace("proportion 1.0", "proportion 0.5"))
     niri = start("niri", "niri", "--config", str(work / "niri.kdl"))
@@ -151,6 +151,9 @@ layout { default-column-width { proportion 1.0; }; }
         ]
     )
     os.environ.pop("DISPLAY")
+    if "--tea" in sys.argv:
+        import tea
+        return tea.test(root, work, run, start, await_result, niri, xvfb, display, ready, way, clients)
     if "--waitset" in sys.argv:
         import waitset
 
@@ -327,6 +330,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Isolated nested niri and Xvfb tests")
     tests = parser.add_mutually_exclusive_group()
     tests.add_argument("--mini", action="store_true")
+    tests.add_argument("--tea", action="store_true")
     tests.add_argument("--form", action="store_true")
     parser.add_argument("--portal", action="store_true")
     tests.add_argument("--waitset", action="store_true")

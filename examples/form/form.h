@@ -38,6 +38,10 @@ typedef struct Form {
     int target;
 #endif
 #ifdef AUI_USE_VIRTUALLIST
+#ifdef AUI_USE_SCROLLPAINT
+    AuiScroll scroll;
+    AuiRect bar;
+#endif
     AuiVirtualList list;
     uint64_t base;
     int rows;

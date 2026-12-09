@@ -8,6 +8,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef AUI_PLATFORM_WLWAKE
+#include "preview.h"
+#endif
 #define COUNT(a) ((int)(sizeof(a)/sizeof((a)[0])))
 typedef struct {
     char text[FORM_PATH*2];
@@ -19,6 +22,9 @@ typedef struct {
     Form form;
     void *window;
     Shaped shape[2];
+#ifdef AUI_PLATFORM_WLWAKE
+    Preview job;
+#endif
     int trace,sync,dirty,pressed,paste_id;
     uint64_t paste_revision;
 #ifdef AUI_PLATFORM_PORTALFILE
@@ -128,6 +134,10 @@ static int render(Desktop *d){
         if(d->trace)printf("FOCUS id=%d enabled=%d scale=%d\n",id,enabled,scale);
         d->sync=0;
     }
+#if defined(AUI_PLATFORM_WLWAKE) && defined(AUI_USE_SCROLLPAINT)
+    if(d->trace)printf("FRAME w=%d h=%d unit=%d offsets=%d,%d rows=%d pos=%d focus=%d\n",
+        s.width,s.height,f->unit,f->path[0].doc.offset,f->path[1].doc.offset,f->rows,f->scroll.pos,f->focus);
+#endif
     d->dirty=0;return aui_window_present(d->window)?1:-1;
 }
 static int change(PathField *p,int kind,const char *text,int before,int after,int begin,int end){
@@ -149,8 +159,12 @@ static void input_batch(Desktop *d){
 static void action(Desktop *d,int a){
     Form *f=&d->form;
     if(a==FORM_START){
+#ifdef AUI_PLATFORM_WLWAKE
+        preview_start(&d->job,f);
+#else
         form_update(f,500,"路径已接收",0);
         form_update(f,1000,"预览完成，未写入文件",1);
+#endif
     }else if(a==FORM_PICK_SOURCE || a==FORM_PICK_OUTPUT){
         form_focus(f,a);
 #ifdef AUI_PLATFORM_PORTALFILE
@@ -180,8 +194,9 @@ static void key(Desktop *d,AuiWindowEvent e){
     };
     AuiActionEvent k={AUI_ACTION_KEY,(int)e.code,e.value,(e.modifiers&1)|((e.modifiers&4)?2:0),e.serial,0,0};
     int command=aui_action_match(&k,map,COUNT(map));
+    if(f->busy)return;
     if(command==1){form_focus(f,f->focus==1?2:1);return;}
-    if(f->busy || f->focus<1 || f->focus>2)return;
+    if(f->focus<1 || f->focus>2)return;
     PathField *p=&f->path[f->focus-1];
     if(command && !p->ime.length){action(d,form_action(f,command==2?FORM_START:f->focus));return;}
     int code=0;
@@ -213,6 +228,15 @@ static void key(Desktop *d,AuiWindowEvent e){
 }
 static void pointer(Desktop *d,AuiWindowEvent e){
     Form *f=&d->form;
+#ifdef AUI_USE_SCROLLPAINT
+    if(!f->menu.choice.open && (f->scroll.drag ||
+       (e.kind==AUI_WIN_BUTTON && e.value && e.code==0x110 &&
+        e.x>=f->bar.x && e.x<f->bar.x+f->bar.w && e.y>=f->bar.y && e.y<f->bar.y+f->bar.h))){
+        int pos=f->scroll.pos;
+        aui_scroll_pointer(&f->scroll,&f->bar,e.x,e.y,e.kind==AUI_WIN_MOTION || e.value);
+        form_scroll(f,f->scroll.pos-pos);d->pressed=0;return;
+    }
+#endif
     if(e.kind==AUI_WIN_MOTION){
         if(f->menu.choice.open){form_menu(f,AUI_MENU_HOVER,e.x,e.y);return;}
         if(f->focus<1 || f->focus>2 || !f->path[f->focus-1].field.dragging)return;
@@ -271,6 +295,25 @@ static int portal_step(Desktop *d,AuiWaitSource *source){
     return 0;
 }
 #endif
+#ifdef AUI_PLATFORM_WLDND
+static int drop_directory(Form *f,int x,int y,const char *raw){
+    if(!raw || f->busy || f->menu.choice.open)return 0;
+    int id=0;
+    for(int i=0;i<2;i++){
+        AuiRect r=f->frame[i];
+        if(x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h)id=i+1;
+    }
+    if(!id)return 0;
+    char **list=g_uri_list_extract_uris(raw);
+    char *host=NULL,*path=list[0] && !list[1]?g_filename_from_uri(list[0],&host,NULL):NULL;
+    int valid=path && (!host || !*host || !g_ascii_strcasecmp(host,"localhost")) &&
+              !strpbrk(path,"\r\n") && g_utf8_validate(path,-1,NULL) &&
+              strlen(path)<FORM_PATH && form_replace(f,id,path);
+    if(!valid)form_note(f,"请每次拖入一个本地目录");
+    g_free(host);g_free(path);g_strfreev(list);
+    return valid?id:0;
+}
+#endif
 static int next_event(Desktop *d,AuiWindowEvent *e){
 #ifdef AUI_PLATFORM_WLWAITSET
     AuiWaitSource sources[3]={{.window=d->window,.fd=-1}};
@@ -278,8 +321,18 @@ static int next_event(Desktop *d,AuiWindowEvent *e){
 #ifdef AUI_PLATFORM_PORTALFILE
     count+=portal_step(d,&sources[count]);
 #endif
+#ifdef AUI_PLATFORM_WLWAKE
+    int worker=count++;
+    sources[worker]=(AuiWaitSource){.fd=d->job.wake,.events=AUI_WAIT_READ};
+#endif
     if(d->dirty && render(d)<0)return -1;
     if(aui_wait(sources,count,-1)<0)return -1;
+#ifdef AUI_PLATFORM_WLWAKE
+    if(sources[worker].revents&AUI_WAIT_READ){
+        preview_receive(&d->job,&d->form,d->trace);
+        d->dirty=1;d->sync=2;
+    }
+#endif
     return (sources[0].revents&AUI_WAIT_WINDOW)?aui_window_poll(d->window,e,0):0;
 #else
     return aui_window_poll(d->window,e,-1);
@@ -289,8 +342,18 @@ int main(int argc,char **argv){
     static Desktop d;
     if(!form_init(&d.form))return 1;
     d.trace=argc>1 && !strcmp(argv[1],"--trace");
+    if(d.trace)setvbuf(stdout,NULL,_IOLBF,0);
     d.window=aui_window_create("TeaGFX  /  提取预览",d.trace?"org.auilib.Input":"org.auilib.Form",680,560);
     if(!d.window)return 1;
+#ifdef AUI_PLATFORM_WLWAKE
+    d.job.wake=aui_wake_open();
+    if(d.job.wake<0){aui_window_destroy(d.window);return 1;}
+    d.job.queue=g_async_queue_new_full(g_free);
+
+#endif
+#ifdef AUI_PLATFORM_WLDND
+    aui_drag_target(d.window,AUI_DRAG_URI);
+#endif
     aui_window_decoration(d.window,aui_manifest()->handoff_window_controls?AUI_DECOR_HANDOFF:AUI_DECOR_AUTO);
     d.dirty=d.sync=1;
     int rc=0;
@@ -322,18 +385,35 @@ int main(int argc,char **argv){
             if(!e.value)continue;
             key(&d,e);d.sync=2;break;
         case AUI_WIN_BUTTON:case AUI_WIN_MOTION:pointer(&d,e);break;
-        case AUI_WIN_WHEEL:form_scroll(&d.form,e.value);break;
+        case AUI_WIN_WHEEL:
+            if(e.code!=0)continue;
+            /* wl_pointer.axis is a signed 24.8 distance. A 15-unit
+             * mouse detent advances three rows, scaling smaller distances proportionally. */
+            form_scroll(&d.form,(int)((int64_t)e.value*18*d.form.unit/3840));break;
+#ifdef AUI_PLATFORM_WLDND
+        case AUI_WIN_DROP:{
+            int n=0,id=0;
+            const char *raw=e.value==1 && e.code==AUI_DRAG_URI?aui_window_payload(d.window,&n):NULL;
+            if(n>0 && n<FORM_PATH*4)id=drop_directory(&d.form,e.x,e.y,raw);
+            if(d.trace)printf("DROP id=%d x=%d y=%d [%s]\n",id,e.x,e.y,id?d.form.path[id-1].path:"");
+            d.sync=2;break;
+        }
+#endif
         case AUI_WIN_PASTE:
             if(e.value==1 && d.paste_id==d.form.focus && d.paste_id>0 && d.paste_id<=2){
                 int n=0;const char *str=aui_window_payload(d.window,&n);
                 PathField *p=d.form.path+d.paste_id-1;
                 if(str && n>0 && n<FORM_PATH && p->ime.revision==d.paste_revision)
                     change(p,AUI_TX_PASTE,str,0,0,0,0);
+                if(d.trace)printf("PASTE id=%d [%s]\n",d.paste_id,p->path);
                 d.sync=2;
             }
             d.paste_id=0;break;
         case AUI_WIN_RESET:case AUI_WIN_BLUR:
             form_menu(&d.form,AUI_MENU_BLUR,0,0);d.pressed=0;
+#ifdef AUI_USE_SCROLLPAINT
+            d.form.scroll.drag=0;
+#endif
             d.form.input=(AuiInput){0};d.paste_id=0;
             if(d.form.focus>0 && d.form.focus<=2){
                 int old=d.form.focus;form_focus(&d.form,0);form_focus(&d.form,old);d.sync=1;
@@ -347,6 +427,9 @@ int main(int argc,char **argv){
     if(d.trace)printf("FINAL 1=[%s] 2=[%s]\n",d.form.path[0].path,d.form.path[1].path);
 #ifdef AUI_PLATFORM_PORTALFILE
     drop_request(&d);
+#endif
+#ifdef AUI_PLATFORM_WLWAKE
+    preview_close(&d.job);
 #endif
     aui_window_destroy(d.window);return rc;
 }

@@ -79,6 +79,13 @@ int main(int argc, char **argv) {
       usleep(120000);
       continue;
     }
+    if (!strcmp(argv[i], "wheelup")) {
+      assert(XTestFakeButtonEvent(d, 4, True, 0));
+      assert(XTestFakeButtonEvent(d, 4, False, 0));
+      XSync(d, False);
+      usleep(140000);
+      continue;
+    }
     int press = !strncmp("press:", argv[i], 6);
     int release = !strncmp("release:", argv[i], 8);
     KeyCode code =
