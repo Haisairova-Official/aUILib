@@ -33,6 +33,8 @@ ADAPTERS = {
     "wlrepeat": ("", ()),
     "wldata": ("", ()),
     "wlpayload": ("window_payload", ()),
+    "atspiwait": ("atspi_context", ()),
+    "pangogeometry": ("pango_geometry", ("-lpango-1.0", "-lc")),
     "pangotext": ("text_measure label", ("-lpangocairo-1.0", "-lpango-1.0", "-lgobject-2.0", "-lcairo")),
     "wayland": ("wl_clear wl_capabilities wl_global wl_remove wl_available wl_apply wl_dispose",
                 ("-lwayland-client",)),
@@ -46,6 +48,7 @@ PRIVATE = frozenset(("wldata", "wlpayload", "portalbus"))
 PUBLIC = tuple(name for name in ADAPTERS if name not in PRIVATE)
 # Space-separated edges may name multiple private or public dependencies.
 REQUIRES = {
+    "atspiwait": "atspi",
     "portalfile": "portalbus",
     "portaluri": "portalbus",
     "wlparent": "wlwindow",

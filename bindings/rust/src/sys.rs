@@ -584,6 +584,33 @@ const _: [(); 8] = [(); core::mem::size_of::<AuiSoftWrap>()];
 
 #[repr(C)]
 #[derive(Copy, Clone)]
+pub struct AuiMultiEdit {
+    pub edit: *mut AuiEdit,
+    pub composition: *mut AuiComposition,
+    pub history: *mut AuiHistory,
+    pub cells: *mut AuiTextCell,
+    pub breaks: *const i32,
+    pub count: i32,
+    pub wrap: AuiSoftWrap,
+}
+const _: [(); 56] = [(); core::mem::size_of::<AuiMultiEdit>()];
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct AuiMultiEvent {
+    pub kind: i32,
+    pub x: i32,
+    pub y: i32,
+    pub extend: i32,
+    pub affinity: i32,
+    pub capacity: i32,
+    pub rects: *mut AuiRect,
+    pub change: *const AuiChange,
+}
+const _: [(); 40] = [(); core::mem::size_of::<AuiMultiEvent>()];
+
+#[repr(C)]
+#[derive(Copy, Clone)]
 pub struct AuiWaitSource {
     pub window: *mut c_void,
     pub deadline_ms: u64,
@@ -865,6 +892,15 @@ pub const AUI_MENU_CLOSED: i32 = -2;
 pub const AUI_WRAP_AVOID: i32 = 0;
 pub const AUI_WRAP_ALLOW: i32 = 1;
 pub const AUI_WRAP_FORCE: i32 = 2;
+pub const AUI_MULTI_WRAP: i32 = 1;
+pub const AUI_MULTI_CHANGE: i32 = 2;
+pub const AUI_MULTI_UNDO: i32 = 3;
+pub const AUI_MULTI_REDO: i32 = 4;
+pub const AUI_MULTI_SELECTION: i32 = 5;
+pub const AUI_MULTI_CARET: i32 = 6;
+pub const AUI_MULTI_HIT: i32 = 7;
+pub const AUI_MULTI_UP: i32 = 8;
+pub const AUI_MULTI_DOWN: i32 = 9;
 pub const AUI_WAIT_READ: i32 = 1;
 pub const AUI_WAIT_WRITE: i32 = 4;
 pub const AUI_WAIT_ERROR: i32 = 8;
@@ -1033,6 +1069,8 @@ unsafe extern "C" {
     pub fn aui_menu(p0: *mut AuiMenu, p1: *const AuiMenuSpec, p2: *const AuiMenuEvent, p3: *mut i32) -> i32;
     pub fn aui_virtual_list(p0: *mut AuiVirtualList, p1: *const AuiVirtualSource) -> i32;
     pub fn aui_soft_wrap(p0: *mut AuiTextCell, p1: i32, p2: *const i32, p3: *const AuiSoftWrap) -> i32;
+    pub fn aui_multi_edit(p0: *mut AuiMultiEdit, p1: *const AuiMultiEvent) -> i32;
+    pub fn aui_pango_geometry(p0: *mut c_void, p1: *mut AuiTextCell, p2: i32, p3: i32) -> i32;
     pub fn aui_wait_now() -> u64;
     pub fn aui_wait(p0: *mut AuiWaitSource, p1: i32, p2: i32) -> i32;
     pub fn aui_wake_open() -> i32;
@@ -1073,6 +1111,7 @@ unsafe extern "C" {
     pub fn aui_atspi_update(p0: *mut c_void, p1: *const AuiSemantic) -> i32;
     pub fn aui_atspi_dispatch(p0: *mut c_void, p1: i32) -> i32;
     pub fn aui_atspi_close(p0: *mut c_void);
+    pub fn aui_atspi_context(p0: *mut c_void) -> *mut c_void;
     pub fn aui_android_tree_open(p0: *mut c_void, p1: i32) -> i32;
     pub fn aui_android_tree_result(p0: *mut c_void, p1: *mut AuiAndroidTree) -> i32;
     pub fn aui_android_tree_cancel(p0: *mut c_void) -> i32;

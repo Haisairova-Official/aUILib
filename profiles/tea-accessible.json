@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "modules": {
+    "button": true,
+    "progress": true,
+    "theme": true,
+    "caption": true,
+    "captionIcon": true,
+    "manifest": true,
+    "scrollPaint": true
+  },
+  "extensions": {
+    "actions": true,
+    "field": true,
+    "history": true,
+    "flex": true,
+    "menu": true,
+    "virtualList": true
+  },
+  "platforms": [
+    "wlrepeat",
+    "wlime",
+    "wlclipboard",
+    "pangotext",
+    "wldecoration",
+    "portalfile",
+    "wlparent",
+    "wlwaitset",
+    "wlwake",
+    "wldnd",
+    "atspi",
+    "atspiwait"
+  ]
+}

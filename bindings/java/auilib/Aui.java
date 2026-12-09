@@ -499,6 +499,29 @@ public final class Aui {
         public static final long width = 0L;
         public static final long line_height = 4L;
     }
+    public static final class AuiMultiEdit {
+        public static final int SIZE=56, ALIGN=8;
+        public static MemorySegment alloc(Arena a) { return a.allocate(SIZE, ALIGN); }
+        public static final long edit = 0L;
+        public static final long composition = 8L;
+        public static final long history = 16L;
+        public static final long cells = 24L;
+        public static final long breaks = 32L;
+        public static final long count = 40L;
+        public static final long wrap = 44L;
+    }
+    public static final class AuiMultiEvent {
+        public static final int SIZE=40, ALIGN=8;
+        public static MemorySegment alloc(Arena a) { return a.allocate(SIZE, ALIGN); }
+        public static final long kind = 0L;
+        public static final long x = 4L;
+        public static final long y = 8L;
+        public static final long extend = 12L;
+        public static final long affinity = 16L;
+        public static final long capacity = 20L;
+        public static final long rects = 24L;
+        public static final long change = 32L;
+    }
     public static final class AuiWaitSource {
         public static final int SIZE=32, ALIGN=8;
         public static MemorySegment alloc(Arena a) { return a.allocate(SIZE, ALIGN); }
@@ -764,6 +787,15 @@ public final class Aui {
     public static final int AUI_WRAP_AVOID = 0;
     public static final int AUI_WRAP_ALLOW = 1;
     public static final int AUI_WRAP_FORCE = 2;
+    public static final int AUI_MULTI_WRAP = 1;
+    public static final int AUI_MULTI_CHANGE = 2;
+    public static final int AUI_MULTI_UNDO = 3;
+    public static final int AUI_MULTI_REDO = 4;
+    public static final int AUI_MULTI_SELECTION = 5;
+    public static final int AUI_MULTI_CARET = 6;
+    public static final int AUI_MULTI_HIT = 7;
+    public static final int AUI_MULTI_UP = 8;
+    public static final int AUI_MULTI_DOWN = 9;
     public static final int AUI_WAIT_READ = 1;
     public static final int AUI_WAIT_WRITE = 4;
     public static final int AUI_WAIT_ERROR = 8;
@@ -1103,6 +1135,12 @@ public final class Aui {
     public int aui_soft_wrap(MemorySegment p0, int p1, MemorySegment p2, MemorySegment p3) throws Throwable {
         return (int) bind("aui_soft_wrap", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS)).invokeExact(p0, p1, p2, p3);
     }
+    public int aui_multi_edit(MemorySegment p0, MemorySegment p1) throws Throwable {
+        return (int) bind("aui_multi_edit", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS)).invokeExact(p0, p1);
+    }
+    public int aui_pango_geometry(MemorySegment p0, MemorySegment p1, int p2, int p3) throws Throwable {
+        return (int) bind("aui_pango_geometry", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT, JAVA_INT)).invokeExact(p0, p1, p2, p3);
+    }
     public long aui_wait_now() throws Throwable {
         return (long) bind("aui_wait_now", FunctionDescriptor.of(JAVA_LONG)).invokeExact();
     }
@@ -1222,6 +1260,9 @@ public final class Aui {
     }
     public void aui_atspi_close(MemorySegment p0) throws Throwable {
         bind("aui_atspi_close", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(p0);
+    }
+    public MemorySegment aui_atspi_context(MemorySegment p0) throws Throwable {
+        return (MemorySegment) bind("aui_atspi_context", FunctionDescriptor.of(ADDRESS, ADDRESS)).invokeExact(p0);
     }
     public int aui_android_tree_open(MemorySegment p0, int p1) throws Throwable {
         return (int) bind("aui_android_tree_open", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT)).invokeExact(p0, p1);

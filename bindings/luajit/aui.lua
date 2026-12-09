@@ -388,6 +388,25 @@ typedef struct {
     int line_height;
 } AuiSoftWrap;
 typedef struct {
+    AuiEdit* edit;
+    AuiComposition* composition;
+    AuiHistory* history;
+    AuiTextCell* cells;
+    const int* breaks;
+    int count;
+    AuiSoftWrap wrap;
+} AuiMultiEdit;
+typedef struct {
+    int kind;
+    int x;
+    int y;
+    int extend;
+    int affinity;
+    int capacity;
+    AuiRect* rects;
+    const AuiChange* change;
+} AuiMultiEvent;
+typedef struct {
     void * window;
     uint64_t deadline_ms;
     int fd;
@@ -635,6 +654,15 @@ enum {
     AUI_WRAP_AVOID = 0,
     AUI_WRAP_ALLOW = 1,
     AUI_WRAP_FORCE = 2,
+    AUI_MULTI_WRAP = 1,
+    AUI_MULTI_CHANGE = 2,
+    AUI_MULTI_UNDO = 3,
+    AUI_MULTI_REDO = 4,
+    AUI_MULTI_SELECTION = 5,
+    AUI_MULTI_CARET = 6,
+    AUI_MULTI_HIT = 7,
+    AUI_MULTI_UP = 8,
+    AUI_MULTI_DOWN = 9,
     AUI_WAIT_READ = 1,
     AUI_WAIT_WRITE = 4,
     AUI_WAIT_ERROR = 8,
@@ -801,6 +829,8 @@ int aui_flex(const AuiFlex* p0, AuiFlexItem* p1, int p2);
 int aui_menu(AuiMenu* p0, const AuiMenuSpec* p1, const AuiMenuEvent* p2, int* p3);
 int aui_virtual_list(AuiVirtualList* p0, const AuiVirtualSource* p1);
 int aui_soft_wrap(AuiTextCell* p0, int p1, const int* p2, const AuiSoftWrap* p3);
+int aui_multi_edit(AuiMultiEdit* p0, const AuiMultiEvent* p1);
+int aui_pango_geometry(void * p0, AuiTextCell* p1, int p2, int p3);
 uint64_t aui_wait_now(void);
 int aui_wait(AuiWaitSource* p0, int p1, int p2);
 int aui_wake_open(void);
@@ -841,6 +871,7 @@ const char* aui_atspi_name(void * p0);
 int aui_atspi_update(void * p0, const AuiSemantic* p1);
 int aui_atspi_dispatch(void * p0, int p1);
 void aui_atspi_close(void * p0);
+void * aui_atspi_context(void * p0);
 int aui_android_tree_open(void * p0, int p1);
 int aui_android_tree_result(void * p0, AuiAndroidTree* p1);
 int aui_android_tree_cancel(void * p0);

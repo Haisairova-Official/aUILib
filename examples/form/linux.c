@@ -34,13 +34,21 @@ typedef struct {
     AuiRect caption[4];
     int controls,caption_height,decor;
 } Desktop;
+#ifdef AUI_PLATFORM_ATSPI
+static void action(Desktop *,int);
+#include "reader.h"
+#endif
 
 static void label(void *ctx,const AuiSurface *s,const AuiRect *r,const char *str,const AuiFont *font){
     (void)ctx;aui_label(s,r,str,font);
 }
+#ifdef AUI_PLATFORM_PANGOGEOMETRY
+#include "shape.h"
+#else
 static int visual(const void *a,const void *b){
     const AuiTextCell *l=a,*r=b;return l->bounds.x-r->bounds.x;
 }
+#endif
 static void draw_field(void *ctx,const AuiSurface *s,PathField *path,int u){
     Desktop *d=ctx;
     Shaped *a=&d->shape[path->ime.id-1];
@@ -56,7 +64,18 @@ static void draw_field(void *ctx,const AuiSurface *s,PathField *path,int u){
     pango_font_description_free(font);
     pango_layout_set_text(layout,a->text,v->bytes);
     AuiRect r=path->field.inner;
-    int n=0,height=0;
+    int height=0;
+#ifdef AUI_PLATFORM_PANGOGEOMETRY
+    pango_layout_set_single_paragraph_mode(layout,TRUE);
+    pango_layout_get_pixel_size(layout,NULL,&height);
+    v->count=shape_cells(layout,a->cells,COUNT(a->cells),r.h);
+    if(v->count<1 || v->count>COUNT(a->cells)){
+        v->count=0;
+        g_object_unref(layout);cairo_destroy(cr);cairo_surface_destroy(image);
+        return;
+    }
+#else
+    int n=0;
     pango_layout_get_pixel_size(layout,NULL,&height);
     const PangoLogAttr *attrs=pango_layout_get_log_attrs_readonly(layout,&n);
     const char *at=a->text;int previous=0;
@@ -73,6 +92,7 @@ static void draw_field(void *ctx,const AuiSurface *s,PathField *path,int u){
     }
     if(!v->count)a->cells[v->count++]=(AuiTextCell){0,0,{0,0,0,r.h}};
     qsort(a->cells,v->count,sizeof a->cells[0],visual);
+#endif
     if(aui_field(&path->field,&(AuiFieldEvent){.kind=AUI_FIELD_LAYOUT},v)==1){
         cairo_rectangle(cr,r.x,r.y,r.w,r.h);cairo_clip(cr);
         cairo_set_source_rgb(cr,.71,.90,.87);
@@ -138,23 +158,34 @@ static int render(Desktop *d){
     if(d->trace)printf("FRAME w=%d h=%d unit=%d offsets=%d,%d rows=%d pos=%d focus=%d\n",
         s.width,s.height,f->unit,f->path[0].doc.offset,f->path[1].doc.offset,f->rows,f->scroll.pos,f->focus);
 #endif
+#ifdef AUI_PLATFORM_ATSPI
+    reader_sync(d);
+    reader_ring(d,&s);
+#endif
     d->dirty=0;return aui_window_present(d->window)?1:-1;
 }
 static int change(PathField *p,int kind,const char *text,int before,int after,int begin,int end){
     AuiChange c={text,p->ime.revision,p->ime.id,kind,before,after,begin,end};
     return form_edit(p,(AuiFieldEvent){.kind=AUI_FIELD_CHANGE,.change=&c},NULL);
 }
-static void input_batch(Desktop *d){
+static int input_batch(Desktop *d){
     int n=0;const AuiImeBatch *b=aui_window_payload(d->window,&n);
     if(!b || n<(int)sizeof *b || b->id<1 || b->id>2 || b->id!=d->form.focus ||
-       b->commit_bytes<0 || b->preedit_bytes<0 || sizeof *b+(size_t)b->commit_bytes+b->preedit_bytes+2!=(size_t)n)return;
+       b->commit_bytes<0 || b->preedit_bytes<0 || sizeof *b+(size_t)b->commit_bytes+b->preedit_bytes+2!=(size_t)n)return 0;
     PathField *p=&d->form.path[b->id-1];
     const char *commit=(const char *)(b+1),*mark=commit+b->commit_bytes+1;
     if(d->trace)printf("IME id=%d commit=[%s] preedit=[%s]\n",b->id,commit,mark);
-    if(b->commit_bytes || b->before || b->after)
-        change(p,AUI_TX_COMMIT,commit,b->before,b->after,0,0);
-    change(p,*mark?AUI_TX_PREEDIT:AUI_TX_CANCEL,mark,0,0,b->begin,b->end);
+    /* Some IMEs acknowledge each surrounding-text update with an empty
+     * batch. Never turn that acknowledgement into an edit or a new sync. */
+    int committed=b->commit_bytes || b->before || b->after;
+    if(!committed && p->ime.length==b->preedit_bytes &&
+       (!p->ime.length || (p->ime.caret==b->begin && p->ime.anchor==b->end &&
+        !memcmp(p->mark,mark,(size_t)p->ime.length))))return 0;
+    if(committed && change(p,AUI_TX_COMMIT,commit,b->before,b->after,0,0)!=AUI_FIELD_CHANGED)return 0;
+    if(*mark || p->ime.length)
+        change(p,*mark?AUI_TX_PREEDIT:AUI_TX_CANCEL,mark,0,0,b->begin,b->end);
     d->sync=1;
+    return 1;
 }
 static void action(Desktop *d,int a){
     Form *f=&d->form;
@@ -183,6 +214,9 @@ static void key(Desktop *d,AuiWindowEvent e){
     if(!e.value)return;
     Form *f=&d->form;
     if(d->trace)printf("KEY id=%d state=%d sym=%x\n",f->focus,e.value,e.code);
+#ifdef AUI_PLATFORM_ATSPI
+    if(reader_key(d,e))return;
+#endif
     if(f->menu.choice.open){
         int cmd=e.code==0xff52?AUI_PREV:e.code==0xff54?AUI_NEXT:e.code==0xff0d?AUI_COMMIT:e.code==0xff1b?AUI_CANCEL:0;
         if(cmd)action(d,form_menu(f,cmd,0,0));
@@ -316,7 +350,12 @@ static int drop_directory(Form *f,int x,int y,const char *raw){
 #endif
 static int next_event(Desktop *d,AuiWindowEvent *e){
 #ifdef AUI_PLATFORM_WLWAITSET
-    AuiWaitSource sources[3]={{.window=d->window,.fd=-1}};
+#ifdef AUI_PLATFORM_ATSPI
+    AuiWaitSource sources[AUI_WAIT_MAX]=
+#else
+    AuiWaitSource sources[3]=
+#endif
+        {{.window=d->window,.fd=-1}};
     int count=1;
 #ifdef AUI_PLATFORM_PORTALFILE
     count+=portal_step(d,&sources[count]);
@@ -326,10 +365,18 @@ static int next_event(Desktop *d,AuiWindowEvent *e){
     sources[worker]=(AuiWaitSource){.fd=d->job.wake,.events=AUI_WAIT_READ};
 #endif
     if(d->dirty && render(d)<0)return -1;
+#ifdef AUI_PLATFORM_ATSPI
+    int timeout=reader_pump(d,sources,&count);
+    if(aui_wait(sources,count,timeout)<0)return -1;
+#else
     if(aui_wait(sources,count,-1)<0)return -1;
+#endif
 #ifdef AUI_PLATFORM_WLWAKE
     if(sources[worker].revents&AUI_WAIT_READ){
         preview_receive(&d->job,&d->form,d->trace);
+#ifdef AUI_PLATFORM_ATSPI
+        reader_result(&d->form);
+#endif
         d->dirty=1;d->sync=2;
     }
 #endif
@@ -380,7 +427,7 @@ int main(int argc,char **argv){
         switch(e.kind){
         case AUI_WIN_RESIZE:d.sync=1;break;
         case AUI_WIN_READY:if(!d.dirty)continue;break;
-        case AUI_WIN_IME:input_batch(&d);break;
+        case AUI_WIN_IME:if(!input_batch(&d))continue;break;
         case AUI_WIN_KEY:
             if(!e.value)continue;
             key(&d,e);d.sync=2;break;
@@ -430,6 +477,9 @@ int main(int argc,char **argv){
 #endif
 #ifdef AUI_PLATFORM_WLWAKE
     preview_close(&d.job);
+#endif
+#ifdef AUI_PLATFORM_ATSPI
+    reader_close();
 #endif
     aui_window_destroy(d.window);return rc;
 }

@@ -50,6 +50,7 @@
     "inertia": true,
     "longPress": true,
     "menu": true,
+    "multiEdit": true,
     "semantics": true,
     "softWrap": true,
     "textGeometry": true,

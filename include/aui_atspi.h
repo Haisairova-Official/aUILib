@@ -34,6 +34,10 @@ int aui_atspi_update(void *bridge, const AuiSemantic *node);
  * Return 1 if work was dispatched, 0 if idle, -1 on disconnection. */
 int aui_atspi_dispatch(void *bridge, int wait);
 void aui_atspi_close(void *bridge);
+/* Optional atspiwait. Borrowed GMainContext* for prepare/query on the
+ * bridge owner thread. Do not unref it or keep it after close. Wake on
+ * the queried descriptors, then use aui_atspi_dispatch(bridge, 0). */
+void *aui_atspi_context(void *bridge);
 #ifdef __cplusplus
 }
 #endif

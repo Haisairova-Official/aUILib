@@ -438,6 +438,27 @@ public unsafe struct AuiSoftWrap {
     public int line_height;
 }
 [StructLayout(LayoutKind.Sequential)]
+public unsafe struct AuiMultiEdit {
+    public AuiEdit* edit;
+    public AuiComposition* composition;
+    public AuiHistory* history;
+    public AuiTextCell* cells;
+    public int* breaks;
+    public int count;
+    public AuiSoftWrap wrap;
+}
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct AuiMultiEvent {
+    public int kind;
+    public int x;
+    public int y;
+    public int extend;
+    public int affinity;
+    public int capacity;
+    public AuiRect* rects;
+    public AuiChange* change;
+}
+[StructLayout(LayoutKind.Sequential)]
 public unsafe struct AuiWaitSource {
     public IntPtr window;
     public ulong deadline_ms;
@@ -696,6 +717,15 @@ public static unsafe class Native {
     public const int AUI_WRAP_AVOID = 0;
     public const int AUI_WRAP_ALLOW = 1;
     public const int AUI_WRAP_FORCE = 2;
+    public const int AUI_MULTI_WRAP = 1;
+    public const int AUI_MULTI_CHANGE = 2;
+    public const int AUI_MULTI_UNDO = 3;
+    public const int AUI_MULTI_REDO = 4;
+    public const int AUI_MULTI_SELECTION = 5;
+    public const int AUI_MULTI_CARET = 6;
+    public const int AUI_MULTI_HIT = 7;
+    public const int AUI_MULTI_UP = 8;
+    public const int AUI_MULTI_DOWN = 9;
     public const int AUI_WAIT_READ = 1;
     public const int AUI_WAIT_WRITE = 4;
     public const int AUI_WAIT_ERROR = 8;
@@ -949,6 +979,10 @@ public static unsafe class Native {
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int aui_soft_wrap(AuiTextCell* p0, int p1, int* p2, AuiSoftWrap* p3);
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int aui_multi_edit(AuiMultiEdit* p0, AuiMultiEvent* p1);
+    [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern int aui_pango_geometry(IntPtr p0, AuiTextCell* p1, int p2, int p3);
+    [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern ulong aui_wait_now();
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int aui_wait(AuiWaitSource* p0, int p1, int p2);
@@ -1028,6 +1062,8 @@ public static unsafe class Native {
     public static extern int aui_atspi_dispatch(IntPtr p0, int p1);
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern void aui_atspi_close(IntPtr p0);
+    [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static extern IntPtr aui_atspi_context(IntPtr p0);
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern int aui_android_tree_open(IntPtr p0, int p1);
     [DllImport("aui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]

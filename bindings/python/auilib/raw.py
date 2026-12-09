@@ -539,6 +539,31 @@ class AuiSoftWrap(Structure):
     ]
 assert sizeof(AuiSoftWrap) == 8
 
+class AuiMultiEdit(Structure):
+    _fields_ = [
+        ("edit", POINTER(AuiEdit)),
+        ("composition", POINTER(AuiComposition)),
+        ("history", POINTER(AuiHistory)),
+        ("cells", POINTER(AuiTextCell)),
+        ("breaks", POINTER(c_int)),
+        ("count", c_int),
+        ("wrap", AuiSoftWrap),
+    ]
+assert sizeof(AuiMultiEdit) == 56
+
+class AuiMultiEvent(Structure):
+    _fields_ = [
+        ("kind", c_int),
+        ("x", c_int),
+        ("y", c_int),
+        ("extend", c_int),
+        ("affinity", c_int),
+        ("capacity", c_int),
+        ("rects", POINTER(AuiRect)),
+        ("change", POINTER(AuiChange)),
+    ]
+assert sizeof(AuiMultiEvent) == 40
+
 class AuiWaitSource(Structure):
     _fields_ = [
         ("window", c_void_p),
@@ -812,6 +837,15 @@ AUI_MENU_CLOSED = -2
 AUI_WRAP_AVOID = 0
 AUI_WRAP_ALLOW = 1
 AUI_WRAP_FORCE = 2
+AUI_MULTI_WRAP = 1
+AUI_MULTI_CHANGE = 2
+AUI_MULTI_UNDO = 3
+AUI_MULTI_REDO = 4
+AUI_MULTI_SELECTION = 5
+AUI_MULTI_CARET = 6
+AUI_MULTI_HIT = 7
+AUI_MULTI_UP = 8
+AUI_MULTI_DOWN = 9
 AUI_WAIT_READ = 1
 AUI_WAIT_WRITE = 4
 AUI_WAIT_ERROR = 8
@@ -979,6 +1013,8 @@ SIGNATURES = {
     "aui_menu": (c_int, [POINTER(AuiMenu), POINTER(AuiMenuSpec), POINTER(AuiMenuEvent), POINTER(c_int)]),
     "aui_virtual_list": (c_int, [POINTER(AuiVirtualList), POINTER(AuiVirtualSource)]),
     "aui_soft_wrap": (c_int, [POINTER(AuiTextCell), c_int, POINTER(c_int), POINTER(AuiSoftWrap)]),
+    "aui_multi_edit": (c_int, [POINTER(AuiMultiEdit), POINTER(AuiMultiEvent)]),
+    "aui_pango_geometry": (c_int, [c_void_p, POINTER(AuiTextCell), c_int, c_int]),
     "aui_wait_now": (c_uint64, []),
     "aui_wait": (c_int, [POINTER(AuiWaitSource), c_int, c_int]),
     "aui_wake_open": (c_int, []),
@@ -1019,6 +1055,7 @@ SIGNATURES = {
     "aui_atspi_update": (c_int, [c_void_p, POINTER(AuiSemantic)]),
     "aui_atspi_dispatch": (c_int, [c_void_p, c_int]),
     "aui_atspi_close": (None, [c_void_p]),
+    "aui_atspi_context": (c_void_p, [c_void_p]),
     "aui_android_tree_open": (c_int, [c_void_p, c_int]),
     "aui_android_tree_result": (c_int, [c_void_p, POINTER(AuiAndroidTree)]),
     "aui_android_tree_cancel": (c_int, [c_void_p]),

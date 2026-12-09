@@ -52,6 +52,7 @@ else:
     raise AssertionError("overflow")
 # Compare every field against the C compiler, including pointer padding.
 code = ['#include "aui_actions.h"', '#include "aui_touch.h"', '#include "aui_transaction.h"',
+        '#include "aui_multiedit.h"', '#include "aui_pango_geometry.h"',
         '#include "aui_portal.h"', '#include "aui_atspi.h"', '#include "aui_android_picker.h"',
         '#include "aui_android_access.h"', '#include "aui_ios_picker.h"', '#include "aui_ios_access.h"',
         '#include "aui_field.h"', '#include "aui_history.h"', '#include "aui_flex.h"', '#include "aui_virtual.h"',
