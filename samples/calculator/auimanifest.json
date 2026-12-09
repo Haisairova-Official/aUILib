@@ -1,6 +1,9 @@
 {
   "version": 2,
+  "handoffWindowControls": false,
   "modules": {
+    "manifest": true,
+    "animate": true,
     "grid": true,
     "caption": true,
     "captionIcon": true

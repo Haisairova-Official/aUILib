@@ -95,7 +95,7 @@ def resize_nested(env):
 
 
 @contextmanager
-def session(xvfb):
+def session(xvfb, prefer_no_csd=False):
     with tempfile.TemporaryDirectory(prefix="aui-calc-") as tmp, ExitStack() as stack:
         work = Path(tmp)
         run = work / "run"
@@ -166,7 +166,7 @@ def session(xvfb):
             )
         )
         config = work / "niri.kdl"
-        config.write_text(CONFIG)
+        config.write_text(("prefer-no-csd\n" if prefer_no_csd else "") + CONFIG)
         niri = stack.enter_context(
             service(
                 work,
@@ -215,10 +215,10 @@ def session(xvfb):
         yield env, msg, keys
 
 
-def exercise(xvfb, program, out):
+def exercise(xvfb, program, out, prefer_no_csd):
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (
-        session(xvfb) as (env, msg, keys),
+        session(xvfb, prefer_no_csd) as (env, msg, keys),
         service(out, env, [program, "--trace"], lambda p: p) as app,
     ):
 
@@ -249,6 +249,8 @@ def exercise(xvfb, program, out):
         assert w["title"] == "计算器" and w["is_floating"], w
         assert w["layout"]["window_size"] == [388, 580], w
         wait_for(lambda: "FRAME w=776 h=1160" in trace(), app)
+        wait_for(lambda: "controls=3" in trace().splitlines()[-1], app)
+        print("prefer-no-csd", prefer_no_csd, flush=True)
         print("Private niri, floating 388x580, scale 2", flush=True)
         expect("42", "8", "4", "slash", "2", "Return")
         expect("0", "Escape")
@@ -286,8 +288,8 @@ def exercise(xvfb, program, out):
             "Return",
         )
 
-        def capture(name):
-            time.sleep(0.35)
+        def capture(name, delay=0.35):
+            time.sleep(delay)
             path = out / name
             path.unlink(missing_ok=True)
             msg(
@@ -311,14 +313,33 @@ def exercise(xvfb, program, out):
                 return ImageStat.Stat(image.convert("L")).mean[0]
 
         first = capture("light.png")
+        offset = len(trace())
         keys("t")
+        capture("transition.png", 0.035)
         second = capture("dark.png")
+        progress = [int(v) for v in re.findall(r"theme=(\d+)", trace()[offset:])]
+        assert (
+            len(set(progress)) >= 4
+            and progress == sorted(progress)
+            and progress[-1] == 1000
+        ), progress
+        assert "animation=0" in trace().splitlines()[-1]
+        # No recurring frame when fully transitioned.
+        frames = trace().count("FRAME w=")
+        time.sleep(0.45)
+        assert trace().count("FRAME w=") == frames
+        print(len(set(progress)), "theme steps, idle redraw stopped", flush=True)
         assert abs(first - second) > 35, (first, second)
         if first < second:
             (out / "light.png").rename(out / "swap.png")
             (out / "dark.png").rename(out / "light.png")
             (out / "swap.png").rename(out / "dark.png")
-        msg("action", "close-window", "--id", str(w["id"]))
+        # Click the theme switch and the client-provided close button.
+        offset = len(trace())
+        keys("at:614,68", "down", "up")
+        wait_for(lambda: "theme=0 animation=0" in trace()[offset:], app)
+        assert "controls=3" in trace().splitlines()[-1]
+        keys("at:854,68", "down", "up")
         assert app.wait(timeout=5) == 0
         print(f"128 * 32 = 4096, two unmodified 776x1160 PNGs in {out}")
 
@@ -328,6 +349,7 @@ def main():
     parser.add_argument("--xvfb", type=Path, default=shutil.which("Xvfb"))
     parser.add_argument("--program", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--prefer-no-csd", action="store_true")
     args = parser.parse_args()
     if not args.xvfb:
         parser.error("provide --xvfb PATH")
@@ -335,6 +357,7 @@ def main():
         args.xvfb.resolve(strict=True),
         args.program.resolve(strict=True),
         args.out.resolve(),
+        args.prefer_no_csd,
     )
 
 

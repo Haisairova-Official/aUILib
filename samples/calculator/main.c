@@ -1,8 +1,12 @@
 /* C application. The window, text shaping adapter, layout, drawing and hit
  * testing come from the assembly modules selected in auimanifest.json. */
+#define _POSIX_C_SOURCE 200809L
 #include "aui_decoration.h"
 #include "aui_widgets.h"
 #include "calc.h"
+#include <math.h>
+#include <stdlib.h>
+#include <time.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -21,6 +25,11 @@ static const Palette palettes[] = {
 typedef struct {
     void *window;
     Calc calc;
+    AuiMotion theme;
+    int64_t last, next;
+    int moving;
+    uint32_t *layer;
+    size_t capacity;
     AuiRect rect[TARGETS + 1]; /* caption_layout reserves four slots */
     int hover, down, focus, key, header, decor, dark, trace, dirty;
 } App;
@@ -67,13 +76,13 @@ static void number(const Calc *calc, char out[128]) {
     strcpy(out, p);
 }
 
-static void paint(App *a, AuiSurface *s) {
+static void paint(App *a, AuiSurface *s, int dark) {
     int w = s->width, h = s->height;
     int dpi = aui_window_scale(a->window);
     int u = larger(1, smaller(smaller(w * 120 / 320, h * 120 / 480), dpi * 3 / 2));
     u = smaller(u, larger(dpi, smaller(w * 120 / 388, h * 120 / 580)));
 #define U(n) scale(n, u)
-    const Palette *p = &palettes[a->dark];
+    const Palette *p = &palettes[dark];
     aui_round(s, &(AuiRect){0, 0, w, h}, 0, p->paper);
     memset(a->rect, 0, sizeof a->rect);
     if (w < 60 || h < 90)
@@ -102,7 +111,7 @@ static void paint(App *a, AuiSurface *s) {
             aui_round(s, &r, U(10), i == CLOSE ? 0xffd54039 : p->fn);
         uint32_t ink = hot && i == CLOSE ? 0xffffffff : p->ink;
         if (i == THEME)
-            text(s, r, a->dark ? "☀" : "◐", U(20), 500, ink, AUI_LABEL_CENTER);
+            text(s, r, dark ? "☀" : "◐", U(20), 500, ink, AUI_LABEL_CENTER);
         else {
             if (i == ZOOM && (a->decor & AUI_DECOR_MAXIMIZED)) {
                 r.x += U(2);
@@ -142,7 +151,7 @@ static void paint(App *a, AuiSurface *s) {
             if (op)
                 ink = 0xffffffff;
         } else if (a->hover == i)
-            face = op ? (eq ? 0xffea5016 : (a->dark ? 0xff633c2b : 0xffffc49e)) : p->hover;
+            face = op ? (eq ? 0xffea5016 : (dark ? 0xff633c2b : 0xffffc49e)) : p->hover;
         if (!pressed) {
             aui_round(s, &r, rounded, p->edge);
             r.h -= larger(1, U(1));
@@ -155,9 +164,72 @@ static void paint(App *a, AuiSurface *s) {
 #undef U
 }
 
+enum { DURATION = 320, PERIOD = 16 };
+
+static int64_t now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+/* A circular reveal centred on the theme button. Redraw both palettes using
+ * the live model so input and resizes during the transition never go stale.
+ * The extra layer exists only while the circle is moving. */
+static void frame(App *a, AuiSurface *s) {
+    if (a->moving) {
+        int64_t now = now_ms();
+        unsigned dt = now - a->last > DURATION ? DURATION : (unsigned)(now - a->last);
+        a->last = now;
+        a->next = now + PERIOD;
+        a->moving = aui_animate(&a->theme, 1000 * a->dark, dt, DURATION);
+    }
+    size_t pixels = (size_t)s->width * s->height;
+    if (a->moving && pixels > a->capacity) {
+        uint32_t *layer = realloc(a->layer, pixels * sizeof *layer);
+        if (layer) {
+            a->layer = layer;
+            a->capacity = pixels;
+        } else {
+            aui_animate(&a->theme, 1000 * a->dark, 0, 0);
+            a->moving = 0;
+        }
+    }
+    if (!a->moving) {
+        free(a->layer);
+        a->layer = NULL;
+        a->capacity = 0;
+        paint(a, s, a->dark);
+        return;
+    }
+    paint(a, s, 0);
+    AuiSurface layer = {a->layer, s->width, s->height, s->width};
+    paint(a, &layer, 1);
+    AuiRect button = a->rect[THEME];
+    int x = button.x + button.w / 2, y = button.y + button.h / 2;
+    double radius =
+        hypot(larger(x, s->width - x), larger(y, s->height - y)) * a->theme.value / 1000.;
+    for (int row = 0; row < s->height; row++) {
+        int dy = row - y;
+        double span = radius * radius - (double)dy * dy;
+        if (span <= 0)
+            continue;
+        int half = (int)sqrt(span);
+        int left = larger(0, x - half), right = smaller(s->width, x + half + 1);
+        if (left < right)
+            memcpy(s->pixels + (size_t)row * s->stride + left,
+                   layer.pixels + (size_t)row * layer.stride + left,
+                   (size_t)(right - left) * sizeof *s->pixels);
+    }
+}
+
 static void apply(App *a, int i) {
-    if (i == THEME)
+    if (i == THEME) {
         a->dark = !a->dark;
+        a->last = a->next = now_ms();
+        a->moving = aui_animate(&a->theme, 1000 * a->dark, 0, DURATION);
+        a->dirty = 1;
+        return;
+    }
     if (i < 0 || i >= KEYS)
         return;
     calc_key(&a->calc, actions[i]);
@@ -303,8 +375,15 @@ int main(int argc, char **argv) {
         fputs("Cannot open Wayland window.\n", stderr);
         return 1;
     }
+    /* niri with prefer-no-csd advertises server decorations without a
+     * title bar. Explicitly negotiate our own controls before painting. */
+    aui_window_decoration(app.window, aui_manifest()->handoff_window_controls ? AUI_DECOR_HANDOFF
+                                                                              : AUI_DECOR_CLIENT);
+    aui_animate(&app.theme, 1000 * app.dark, 0, 0);
     int rc = 0;
     for (;;) {
+        if (app.moving && now_ms() >= app.next)
+            app.dirty = 1;
         if (app.dirty) {
             AuiSurface s;
             int ready = aui_window_begin(app.window, &s);
@@ -313,9 +392,11 @@ int main(int argc, char **argv) {
                 break;
             }
             if (ready) {
-                paint(&app, &s);
+                frame(&app, &s);
                 if (app.trace)
-                    printf("FRAME w=%d h=%d\n", s.width, s.height);
+                    printf("FRAME w=%d h=%d decor=%d controls=%d theme=%d animation=%d\n", s.width,
+                           s.height, app.decor, app.rect[CLOSE].w ? 3 : 0, app.theme.value,
+                           app.moving);
                 if (!aui_window_present(app.window)) {
                     rc = 1;
                     break;
@@ -324,7 +405,13 @@ int main(int argc, char **argv) {
             }
         }
         AuiWindowEvent e;
-        int n = aui_window_poll(app.window, &e, -1);
+        /* With no free buffer wait for READY. When idle there is no timer. */
+        int timeout = -1;
+        if (app.moving && !app.dirty) {
+            int64_t wait = app.next - now_ms();
+            timeout = wait > 0 ? (int)wait : 0;
+        }
+        int n = aui_window_poll(app.window, &e, timeout);
         if (n < 0) {
             rc = 1;
             break;
@@ -332,6 +419,7 @@ int main(int argc, char **argv) {
         if (n && !event(&app, e))
             break;
     }
+    free(app.layer);
     aui_window_destroy(app.window);
     return rc;
 }
