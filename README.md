@@ -4,6 +4,8 @@ aUILib 是一个手写汇编的 Fluent 风格 UI 库。Linux 核心面向 x86-64
 
 <img src="docs/material-studio.png" alt="Material Studio 在山景上绘制毛玻璃面板，可调节模糊半径和着色层透明度" width="560">
 
+[P12 至 P18 开发计划和验收记录](docs/roadmap.md)
+
 ## 单文件分发
 
 把用到的汇编模块直接链接进应用，用户无需另装 aUILib。Linux x86-64 的只读目录预览为 **76,608 字节**，含 C 宿主、中文输入、剪贴板、拖放、系统目录选择、后台唤醒及滚动日志。运行依赖系统 Wayland、xkbcommon、Pango/Cairo、GLib、GObject 和 libc。系统选择器不可用时可以手动输入。

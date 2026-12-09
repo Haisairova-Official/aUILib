@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'">
+<title>TeaGFX / Electron</title>
+<style>
+body {font: 16px sans-serif; display: grid; gap: 10px; height: calc(100vh - 16px); grid-template-rows: repeat(4, auto) 1fr}
+label {display: flex; gap: 6px}
+input {flex: 1; min-width: 0}
+progress {width: 100%}
+pre {min-height: 0; margin: 0; overflow: auto}
+</style>
+<label>源目录<input autofocus><button tabindex="-1">选择</button></label>
+<label>输出目录<input><button tabindex="-1">选择</button></label>
+<button id="run">预览</button><progress max="100" value="0"></progress>
+<pre></pre>
+<script src="view.js"></script>

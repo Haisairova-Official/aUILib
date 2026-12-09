@@ -21,6 +21,16 @@ class Clients:
     independent reference programs on the host."""
     def __init__(self, args):
         self.output = (invocation / args.build_dir).resolve(strict=True)
+        self.guest = []
+        if args.runtime_root:
+            if args.sysroot or not (args.tea or args.form):
+                raise ValueError("use --runtime-root only with native --tea or --form")
+            self.guest = [sys.executable, root.parents[1] / "portability/client.py", "--root",
+                          (invocation / args.runtime_root).resolve(strict=True)]
+            if args.runtime_fonts:
+                self.guest += ["--fonts", (invocation / args.runtime_fonts).resolve(strict=True)]
+            if args.hide_fonts:
+                self.guest += ["--hide-fonts"]
         self.cc = ["gcc"]
         self.prefix = []
         if args.sysroot:
@@ -222,7 +232,7 @@ Layout=
     fonts = {"FONTCONFIG_FILE": str(root.parents[1] / "platform/fonts.conf")} if clients.prefix else {}
     app = start(
         "example",
-        *clients.prefix,
+        *clients.prefix, *clients.guest,
         clients.output
         / ("form" if "--form" in sys.argv else "mini" if "--mini" in sys.argv else ("all-input" if "--all-input" in sys.argv else "input"))
         / "example",
@@ -270,6 +280,18 @@ Layout=
         keys("Escape")
         time.sleep(0.5)
         run("grim", "cancel.png")
+    if clients.guest:
+        # The isolated client cannot access the session bus. The menu must
+        # hand focus back and allow actual keyboard input after failure.
+        run("fcitx5-remote", "-c")
+        await_result(lambda: run("fcitx5-remote").strip() == "1", fc)
+        marker = Path("example.log").stat().st_size
+        keys("F4")
+        await_result(lambda: b"FOCUS id=3 " in Path("example.log").read_bytes()[marker:], app)
+        keys("Return")
+        await_result(lambda: b"FOCUS id=2 " in Path("example.log").read_bytes()[marker:], app)
+        keys("slash","t","m","p")
+        run("grim", "manual.png")
     if "--portal" in sys.argv:
         assert "--form" in sys.argv and "--second" in sys.argv
         helper=start("portal",sys.executable,root.parents[1]/"portal/server.py",work,
@@ -293,7 +315,7 @@ Layout=
             next(
                 w["id"]
                 for w in json.loads(run("niri", "msg", "-j", "windows"))
-                if w["pid"] == app.pid
+                if w["pid"] == app.pid or (clients.guest and w["app_id"] == "org.auilib.Input")
             )
         ),
     )
@@ -311,6 +333,9 @@ Layout=
     assert "preedit=[ni hao]" in trace and trace.count("commit=[你好]") == 1
     if "--portal" in sys.argv:
         assert "FINAL 1=[你好] 2=[/tmp/茶 绘/资料]" in trace
+    elif clients.guest:
+        assert "FINAL 1=[你好] 2=[/tmp]" in trace
+        print("PASS Rime commit, preedit cancellation, manual path with no session bus")
     elif "--mini" in sys.argv:
         assert "FINAL text=[你好] preedit=[]" in trace
     else:
@@ -342,7 +367,13 @@ if __name__ == "__main__":
     )
     parser.add_argument("--build-dir", type=Path, default=root.parents[2] / "build")
     parser.add_argument("--sysroot", type=Path, help="cross client sysroot ending in target triple")
-    clients = Clients(parser.parse_args())
+    parser.add_argument("--runtime-root",type=Path)
+    parser.add_argument("--runtime-fonts",type=Path)
+    parser.add_argument("--hide-fonts",action="store_true")
+    args = parser.parse_args()
+    if args.runtime_root and args.form and (not args.second or args.portal):
+        parser.error("an isolated IME run requires --form --second without --portal")
+    clients = Clients(args)
     try:
         lab()
     finally:

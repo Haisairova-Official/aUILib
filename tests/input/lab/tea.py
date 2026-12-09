@@ -24,13 +24,17 @@ def test(root, work, run, start, wait, niri, xvfb, display, ready, way, clients)
     original = contents()
     if clients.prefix:
         os.environ["FONTCONFIG_FILE"] = str(root.parents[1] / "platform/fonts.conf")
-    app = start("example", *clients.prefix, folder / "example", "--trace")
+    guest = list(clients.guest)
+    if guest:
+        guest += ["--expose", source, "--expose", dest]
+    app = start("example", *clients.prefix, *guest, folder / "example", "--trace")
     def trace():
         return (work / "example.log").read_text()
     def expect(value, mark=0):
         wait(lambda: value in trace()[mark:], app, 60 if clients.prefix else 10)
     def window(pid):
-        return next((w for w in json.loads(run("niri", "msg", "-j", "windows")) if w["pid"] == pid), None)
+        return next((w for w in json.loads(run("niri", "msg", "-j", "windows")) if w["pid"] == pid or
+                    (guest and pid==app.pid and w["app_id"]=="org.auilib.Input")), None)
     def focus(client):
         view = wait(lambda: window(client.pid), client)
         run("niri", "msg", "action", "focus-window", "--id", str(view["id"]))

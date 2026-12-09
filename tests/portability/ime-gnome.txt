@@ -1,0 +1,20 @@
+# package version compressed_bytes sha256 filename
+ibus 1.5.27-5 568052 26e6d3af16b19059ff12bdeed4fb7a3c9d5c98bce8c57091bfc5a94bf0fec974 pool/main/i/ibus/ibus_1.5.27-5_amd64.deb
+ibus-data 1.5.27-5 10540772 b393f7b76ec46d701a7bf04cd815b8f78eb97b59c2b77270dd7c1ca6c7088649 pool/main/i/ibus/ibus-data_1.5.27-5_all.deb
+ibus-rime 1.5.0-3 24300 240eb768bcccb4ded6fe126f41cc6099fdfc11c57fcfd420a685e848aa0e4ac2 pool/main/i/ibus-rime/ibus-rime_1.5.0-3_amd64.deb
+libboost-filesystem1.74.0 1.74.0+ds1-21 257792 3e80caec26a4ee663dc2e4fdaf10b0f03308284f7e44248290b8dd18de4ca237 pool/main/b/boost1.74/libboost-filesystem1.74.0_1.74.0+ds1-21_amd64.deb
+libboost-regex1.74.0 1.74.0+ds1-21 486564 e95ab82396a81f746e1b8bf40f54f13770318f2999f66f5b2768a27a6f966eae pool/main/b/boost1.74/libboost-regex1.74.0_1.74.0+ds1-21_amd64.deb
+libgflags2.2 2.2.2-2 83452 288af17a1d3a0955f56c8347ea81bd33534add8b22c5b1b4771d8ac1c85b5ba0 pool/main/g/gflags/libgflags2.2_2.2.2-2_amd64.deb
+libgoogle-glog0v6 0.6.0-2 64468 72bbbd09f325cb770d638a9e2c94eb978f1ae2266c1e7e4b152c8f8acd9970e5 pool/main/g/google-glog/libgoogle-glog0v6_0.6.0-2_amd64.deb
+libleveldb1d 1.23-4 131712 c3816538baa3eb24eef2e0a154847d4954ce66465219b94df9e985168a035ec2 pool/main/l/leveldb/libleveldb1d_1.23-4_amd64.deb
+libmarisa0 0.2.6-13+b1 52296 ea29e59a4921905c78c884ae29e8c0cf23df6ce0d0a3048342baedc950dd3084 pool/main/m/marisa/libmarisa0_0.2.6-13+b1_amd64.deb
+libopencc-data 1.1.6+ds1-1 14416 a030b8ed07df8296089a39b7e409e42bff09bde3bb92fb7f9810ee79aedeae48 pool/main/o/opencc/libopencc-data_1.1.6+ds1-1_all.deb
+libopencc1.1 1.1.6+ds1-1 553100 1741b20d236a9f5768aa6093ccf0f5c00b7d473d40d5c2c8a3a6f85e612bd8ec pool/main/o/opencc/libopencc1.1_1.1.6+ds1-1_amd64.deb
+librime-data 0.38.20210909-3 7168 cd8791d9aaaf35ecc8c215bfe6e32d11c480246124108d2133dd758b87126d55 pool/main/b/brise/librime-data_0.38.20210909-3_all.deb
+librime1 1.8.5+dfsg1-1 777408 0d115dfb2f322d00b50544576ef4d3db2f13888ebe795ad7b964b489bf698cc5 pool/main/libr/librime/librime1_1.8.5+dfsg1-1_amd64.deb
+libyaml-cpp0.7 0.7.0+dfsg-8+b1 110080 d80c71f81907e51cb004b8f1bd3855f18d5e0c50a2724e2cef0d4142e3c3f663 pool/main/y/yaml-cpp/libyaml-cpp0.7_0.7.0+dfsg-8+b1_amd64.deb
+python3-ibus-1.0 1.5.27-5 269732 09c01f8aecf509d7ce37a4601db314b714e7884379f4b84448307988ba41d7ee pool/main/i/ibus/python3-ibus-1.0_1.5.27-5_all.deb
+rime-data-pinyin-simp 0.0~git20230104.52b9c75-1 990148 9ff3f2ab35abb154cf9f37127c9e7edee243c1de99ebccba16a9f69a1f7fd2b1 pool/main/r/rime-pinyin-simp/rime-data-pinyin-simp_0.0~git20230104.52b9c75-1_amd64.deb
+rime-data-stroke 0.0~git20230204.c8bc405-1 3141008 8f8e776aa20b8b81cab039a081a080b6fb01c605ca3e4edb832b362925276060 pool/main/r/rime-stroke/rime-data-stroke_0.0~git20230204.c8bc405-1_amd64.deb
+rime-essay 0.0~git20230204.e0519d0-1 1378348 a88723154a076dd746de3e7c48738179cde9cf1b3480f12b6781c4e1afa9b015 pool/main/r/rime-essay/rime-essay_0.0~git20230204.e0519d0-1_all.deb
+rime-prelude 0.0~git20220409.dd84abe-1 11464 a0ce9ba6d8016221d198017597ecc69aed2147658416813ae6055551f2afb0df pool/main/r/rime-prelude/rime-prelude_0.0~git20220409.dd84abe-1_all.deb
