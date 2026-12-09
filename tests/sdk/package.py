@@ -83,11 +83,11 @@ def main():
                 else []
             )
             run(HERE / "languages/check.py", dest, *mono)
-        calc = out / "calculator"
+        calc = out / "Aulc"
         run(
             "tools/sdk.py",
             "--manifest",
-            "samples/calculator/auimanifest.json",
+            "samples/Aulc/auimanifest.json",
             "--output",
             calc,
             "--no-cmake",
@@ -101,7 +101,7 @@ def main():
         report = inspect(calc)
         assert report["reasons"]["wlwindow"] == ["wlrepeat", "wlkeyboard", "wlwindow"]
         assert report["bytes"]["window"] > 0
-        exe = out / "calculator-bin"
+        exe = out / "Aulc-bin"
         sp.run(
             [
                 "cc",
@@ -112,8 +112,8 @@ def main():
                 "-s",
                 "-Wl,--as-needed,--icf=safe,-z,noseparate-code",
                 "-Iinclude",
-                ROOT / "samples/calculator/main.c",
-                ROOT / "samples/calculator/calc.c",
+                ROOT / "samples/Aulc/main.c",
+                ROOT / "samples/Aulc/calc.c",
                 *report["static_link"],
                 "-lm",
                 "-o",
@@ -124,7 +124,7 @@ def main():
         )
         assert b"libaui" not in sp.check_output(["readelf", "-d", exe])
         print(
-            "Reproducible SDK and isolated calculator link passed",
+            "Reproducible SDK and isolated Aulc link passed",
             exe.stat().st_size,
             "bytes",
         )

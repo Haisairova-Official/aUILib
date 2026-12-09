@@ -1,4 +1,4 @@
-"""Verify calculator input and capture both themes in a private nested niri."""
+"""Verify Aulc input and capture both themes in a private nested niri."""
 
 import argparse
 import ctypes as ct
@@ -22,14 +22,14 @@ animations { off; }
 cursor { hide-when-typing; hide-after-inactive-ms 250; }
 layout { focus-ring { off; }; border { off; }; shadow { off; }; gaps 0; }
 window-rule {
-    match app-id="^org[.]auilib[.]Calculator$"
+    match app-id="^org[.]auilib[.]Aulc$"
     open-floating true
     default-column-width { fixed 388; }
     default-window-height { fixed 580; }
     default-floating-position x=64 y=10 relative-to="top-left"
 }
 """
-ID = "org.auilib.Calculator"
+ID = "org.auilib.Aulc"
 
 
 def wait_for(condition, *processes):
@@ -246,7 +246,7 @@ def exercise(xvfb, program, out, prefer_no_csd):
             wait_for(matches, app)
 
         w = wait_for(window, app)
-        assert w["title"] == "计算器" and w["is_floating"], w
+        assert w["title"] == "Aulc" and w["is_floating"], w
         assert w["layout"]["window_size"] == [388, 580], w
         wait_for(lambda: "FRAME w=776 h=1160" in trace(), app)
         wait_for(lambda: "controls=3" in trace().splitlines()[-1], app)

@@ -101,7 +101,7 @@ static void paint(App *a, AuiSurface *s, int dark) {
         AuiRect tile = {pad + (i % 2) * U(10), U(15) + (i / 2) * U(10), U(8), U(8)};
         aui_round(s, &tile, U(2), i == 3 ? p->ink : p->accent);
     }
-    text(s, (AuiRect){pad + U(28), 0, U(100), a->header}, "计算器", U(15), 600, p->ink, 0);
+    text(s, (AuiRect){pad + U(28), 0, U(100), a->header}, "Aulc", U(17), 650, p->ink, 0);
     for (int i = THEME; i < TARGETS; i++) {
         AuiRect r = a->rect[i];
         if (!r.w)
@@ -370,7 +370,7 @@ int main(int argc, char **argv) {
     }
     if (app.trace)
         setvbuf(stdout, NULL, _IOLBF, 0);
-    app.window = aui_window_create("计算器", "org.auilib.Calculator", 388, 580);
+    app.window = aui_window_create("Aulc", "org.auilib.Aulc", 388, 580);
     if (!app.window) {
         fputs("Cannot open Wayland window.\n", stderr);
         return 1;

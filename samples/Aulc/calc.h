@@ -1,5 +1,5 @@
-#ifndef TEA_SAMPLE_CALC_H
-#define TEA_SAMPLE_CALC_H
+#ifndef AULC_CALC_H
+#define AULC_CALC_H
 
 #include <stddef.h>
 
