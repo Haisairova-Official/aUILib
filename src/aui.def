@@ -1,12 +1,45 @@
 LIBRARY aui.dll
 EXPORTS
-    aui_round
+    aui_align
+    aui_animate
     aui_blur
-    aui_glass
+    aui_box
+    aui_caption_icon
+    aui_caption_layout
+    aui_crossfade
+    aui_dispatch
+    aui_edit_apply_ime
+    aui_edit_init
+    aui_edit_insert
+    aui_edit_insert_lines
+    aui_edit_key
+    aui_edit_line_key
+    aui_edit_move
+    aui_edit_paint
+    aui_edit_reveal
     aui_event
+    aui_event_dpi
+    aui_focus_next
+    aui_frame_hit
+    aui_glass
+    aui_grid_cell
+    aui_hit
+    aui_hscroll_paint
+    aui_hscroll_pointer
+    aui_manifest
+    aui_matte
     aui_paint
     aui_paint_dpi
-    aui_event_dpi
-    aui_animate
-    aui_crossfade
-    aui_matte
+    aui_popup
+    aui_progress
+    aui_round
+    aui_scroll_by
+    aui_scroll_paint
+    aui_scroll_pointer
+    aui_scroll_range
+    aui_scroll_thumb
+    aui_select
+    aui_step
+    aui_theme
+    aui_viewport
+    aui_bitmap_text

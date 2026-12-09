@@ -1,0 +1,33 @@
+.intel_syntax noprefix
+#include "abi.inc"
+begin_aui aui_progress
+    mov r12,ARG1
+    mov r13,ARG2
+    mov ebx,ARG3D
+    mov r14,ARG4
+    mov ebp,[r13+12]
+    shr ebp,1
+    mov ARG1,r12
+    mov ARG2,r13
+    mov ARG3D,ebp
+    mov ARG4D,[r14+12]
+    call aui_round
+    test ebx,ebx
+    jle 1f
+    mov eax,1000
+    cmp ebx,eax
+    cmovg ebx,eax
+    imul ebx,[r13+8]
+    lea eax,[rbx+999]
+    xor edx,edx
+    mov ecx,1000
+    div ecx
+    movdqu xmm0,[r13]
+    movdqu [rsp+40],xmm0
+    mov [rsp+48],eax
+    mov ARG1,r12
+    lea ARG2,[rsp+40]
+    mov ARG3D,ebp
+    mov ARG4D,[r14]
+    call aui_round
+1:  end_aui aui_progress

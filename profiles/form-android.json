@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "modules": {
+    "button": true,
+    "progress": true,
+    "theme": true
+  },
+  "extensions": {
+    "touch": true,
+    "field": true,
+    "history": true,
+    "flex": true,
+    "menu": true,
+    "virtualList": true
+  },
+  "platforms": [
+    "androidime",
+    "androidlabel"
+  ]
+}

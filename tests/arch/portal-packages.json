@@ -1,0 +1,6 @@
+{
+  "pool/main/libc/libcap2/libcap2_2.75-10+deb13u1+b3_arm64.deb": "863aa5b9cdf6f80010b48982d4639126b09a89eeef2c0c5c7be226297c811581",
+  "pool/main/libc/libcap2/libcap2_2.75-10+deb13u1+b3_riscv64.deb": "ef9e04266f4e9302f17e9acc0ce8cd4cad50d05539b8e64a4019a03e3f776699",
+  "pool/main/s/systemd/libsystemd0_257.13-1~deb13u1_arm64.deb": "d2f63c408549c29eaefb6f4c948393edce99f45ee8e43c991391bef63fb7d54b",
+  "pool/main/s/systemd/libsystemd0_257.13-1~deb13u1_riscv64.deb": "2bd0bcb8e0e2d6996ede77fdb39893de9f8acaeb79d6701b2890a1a50fab644c"
+}

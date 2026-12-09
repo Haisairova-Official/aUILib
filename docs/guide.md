@@ -46,6 +46,8 @@ Material Studio 在 Windows、X11 和 Wayland 共用自绘标题栏，背景延�
 | Linux X11 / XWayland | 检查 32 位 ARGB Visual、合成管理器及 KWin 公告的模糊属性 | 需要窗口管理器或合成器实际支持。切换平铺与浮动请使用原生 Wayland 后端。 |
 | 已启用背景模糊的 picom | 用 `./MaterialStudio --desktop` 显式使用透明窗口 | picom 必须配置模糊规则。仅开启合成而未配置模糊时可能只有透明效果。 |
 
+平台适配器需要在构建时显式选入库，参见[平台构建与调用](platforms.md)。
+
 Windows 使用 `aui_win32_backdrop(hwnd, TRUE)`，并把预乘 BGRA 通过 SRCCOPY 提交。集成时包含 `include/aui_win32.h`，链接 dwmapi、user32 和 advapi32。关闭时传 FALSE，系统设置改变时重新探测。
 
 X11 使用 `include/aui_x11.h`。在创建窗口前以 `aui_x11_argb_visual` 选择带 Alpha 的 Visual，配套创建 Colormap。通过 `aui_x11_blur_available` 检查能力，再调用 `aui_x11_set_blur(display, window, 0, 0, width, height)` 写入窗口模糊区域。宽高为零会移除请求。使用 Cairo SOURCE 提交预乘 ARGB，防止多次重绘累积成不透明窗口。示例会监测合成器丢失与恢复。

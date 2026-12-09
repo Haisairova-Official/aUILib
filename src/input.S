@@ -1,6 +1,7 @@
 .intel_syntax noprefix
 #include "abi.inc"
 
+#if !defined(AUI_SELECT) || defined(AUI_USE_LEGACY)
 /* Legacy ABI: supply a fifth argument of 96 without touching the caller's
  * stack. The SysV form can tail-call using its fifth integer register. */
 .text
@@ -23,7 +24,7 @@ aui_event:
     jmp aui_event_dpi
 .size aui_event, .-aui_event
 #endif
-
+#endif
 /* AuiInput: hot, active, focus, down. Controls have a 24-byte stride.
  * A drag keeps capture through a leave event. Only a release over the
  * originating button activates it. The last control wins a hit test. */
@@ -32,6 +33,7 @@ begin_aui aui_event_dpi
     mov r13, ARG2
     mov r14d, ARG3D
     mov r15, ARG4
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
 #ifdef _WIN32
     mov edi, [rsp+168+40]
 #else
@@ -43,6 +45,7 @@ begin_aui aui_event_dpi
     mov eax, 768
     cmp edi, eax
     cmovg edi, eax
+#endif
     test r12, r12
     jz .Lnone
     test r13, r13
@@ -83,23 +86,30 @@ begin_aui aui_event_dpi
     mov [r12+4], ebx
     mov [r12+8], ebx
 .Ldrag:
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
     mov ebx, [r12+4]
     call .Lindex
     jne .Lnone
     cmp DWORD PTR [r10+16], 3
     jne .Lnone
     jmp .Lslide
+#else
+    jmp .Lnone
+#endif
 .Lup:
     mov DWORD PTR [r12+12], 0
     xor ebx, ebx
     xchg ebx, [r12+4]
     call .Lindex
     jne .Lnone
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
     cmp DWORD PTR [r10+16], 3
     je .Lslide
+#endif
     cmp ebx, [r12]
     jne .Lnone
     jmp .Lactivate
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
 .Lslide:
     /* Round the thumb radius once, then use it for both endpoints. */
     imul eax, edi, 9
@@ -125,6 +135,7 @@ begin_aui aui_event_dpi
     xor edx, edx
     div ecx
     jmp .Lstore
+#endif
 .Lkey:
     mov ebx, [r12+8]
     cmp ebp, 9
@@ -133,6 +144,7 @@ begin_aui aui_event_dpi
     je .Lback
     call .Lindex
     jne .Lnone
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
     cmp DWORD PTR [r10+16], 3
     jne .Lpress
     mov eax, [r10+20]
@@ -156,17 +168,55 @@ begin_aui aui_event_dpi
     je .Lnone
     mov [r10+20], eax
     jmp .Lchanged
+#endif
 .Lpress:
     cmp ebp, 13
     je .Lactivate
     cmp ebp, 32
     jne .Lnone
 .Lactivate:
+#if !defined(AUI_SELECT) || defined(AUI_USE_CHECKBOX)
+    cmp DWORD PTR [r10+16],4
+    jne 1f
+    xor DWORD PTR [r10+20],1
+    jmp .Lchanged
+1:
+#endif
+#if !defined(AUI_SELECT) || defined(AUI_USE_RADIO)
+    cmp DWORD PTR [r10+16],5
+    jne .Lordinary
+    cmp DWORD PTR [r10+20],0
+    jne .Lnone
+    mov r11,r10
+.Lgroupstart:
+    cmp r11,r13
+    je .Lgroupclear
+    cmp DWORD PTR [r11-8],5
+    jne .Lgroupclear
+    sub r11,24
+    jmp .Lgroupstart
+.Lgroupclear:
+    imul rax,r14,24
+    add rax,r13
+1:  mov DWORD PTR [r11+20],0
+    add r11,24
+    cmp r11,rax
+    jae 2f
+    cmp DWORD PTR [r11+16],5
+    je 1b
+2:  mov DWORD PTR [r10+20],1
+    jmp .Lchanged
+.Lordinary:
+#endif
     cmp DWORD PTR [r10+16], 1
     je .Lchanged
+#if !defined(AUI_SELECT) || defined(AUI_USE_SWITCH)
     cmp DWORD PTR [r10+16], 2
     jne .Lnone
     xor DWORD PTR [r10+20], 1
+#else
+    jmp .Lnone
+#endif
 .Lchanged:
     mov eax, ebx
     jmp .Lend

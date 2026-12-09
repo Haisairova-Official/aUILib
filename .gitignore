@@ -1,3 +1,9 @@
 /build/
 __pycache__/
 *.pyc
+/bindings/rust/target/
+/bindings/csharp/**/bin/
+/bindings/csharp/**/obj/
+/bindings/python/build/
+/bindings/python/*.egg-info/
+*.class

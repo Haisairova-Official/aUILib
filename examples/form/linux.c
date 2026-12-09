@@ -1,0 +1,352 @@
+/* Linux example application. Pango supplies a single shaped layout per path.
+ * aUILib consumes its grapheme edges for selection, hit testing and IME. */
+#include "form.h"
+#include "aui_decoration.h"
+#include "aui_portal.h"
+#include "aui_wait.h"
+#include <pango/pangocairo.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define COUNT(a) ((int)(sizeof(a)/sizeof((a)[0])))
+typedef struct {
+    char text[FORM_PATH*2];
+    AuiTextCell cells[FORM_PATH*2];
+    AuiRect rects[FORM_PATH*2];
+    AuiFieldView view;
+} Shaped;
+typedef struct {
+    Form form;
+    void *window;
+    Shaped shape[2];
+    int trace,sync,dirty,pressed,paste_id;
+    uint64_t paste_revision;
+#ifdef AUI_PLATFORM_PORTALFILE
+    void *request;
+    int target;
+#endif
+    AuiRect caption[4];
+    int controls,caption_height,decor;
+} Desktop;
+
+static void label(void *ctx,const AuiSurface *s,const AuiRect *r,const char *str,const AuiFont *font){
+    (void)ctx;aui_label(s,r,str,font);
+}
+static int visual(const void *a,const void *b){
+    const AuiTextCell *l=a,*r=b;return l->bounds.x-r->bounds.x;
+}
+static void draw_field(void *ctx,const AuiSurface *s,PathField *path,int u){
+    Desktop *d=ctx;
+    Shaped *a=&d->shape[path->ime.id-1];
+    AuiFieldView *v=&a->view;
+    *v=(AuiFieldView){.text=a->text,.size=sizeof a->text,.rects=a->rects,.capacity=COUNT(a->rects),.cells=a->cells};
+    if(aui_field(&path->field,&(AuiFieldEvent){.kind=AUI_FIELD_DISPLAY},v)!=1)return;
+    cairo_surface_t *image=cairo_image_surface_create_for_data((unsigned char *)s->pixels,CAIRO_FORMAT_ARGB32,s->width,s->height,4*s->stride);
+    cairo_t *cr=cairo_create(image);
+    PangoLayout *layout=pango_cairo_create_layout(cr);
+    PangoFontDescription *font=pango_font_description_from_string("Sans");
+    pango_font_description_set_absolute_size(font,4*u*PANGO_SCALE);
+    pango_layout_set_font_description(layout,font);
+    pango_font_description_free(font);
+    pango_layout_set_text(layout,a->text,v->bytes);
+    AuiRect r=path->field.inner;
+    int n=0,height=0;
+    pango_layout_get_pixel_size(layout,NULL,&height);
+    const PangoLogAttr *attrs=pango_layout_get_log_attrs_readonly(layout,&n);
+    const char *at=a->text;int previous=0;
+    for(int i=1;i<n;i++){
+        at=g_utf8_next_char(at);
+        if(!attrs[i].is_cursor_position)continue;
+        int next=(int)(at-a->text);
+        PangoRectangle box;
+        pango_layout_index_to_pos(layout,previous,&box);
+        int x=PANGO_PIXELS(box.x),right=PANGO_PIXELS(box.x+box.width);
+        a->cells[v->count++]=(AuiTextCell){x<=right?previous:next,x<=right?next:previous,
+            {MIN(x,right),0,abs(x-right),r.h}};
+        previous=next;
+    }
+    if(!v->count)a->cells[v->count++]=(AuiTextCell){0,0,{0,0,0,r.h}};
+    qsort(a->cells,v->count,sizeof a->cells[0],visual);
+    if(aui_field(&path->field,&(AuiFieldEvent){.kind=AUI_FIELD_LAYOUT},v)==1){
+        cairo_rectangle(cr,r.x,r.y,r.w,r.h);cairo_clip(cr);
+        cairo_set_source_rgb(cr,.71,.90,.87);
+        for(int i=0;i<MIN(v->capacity,v->required);i++){
+            AuiRect b=a->rects[i];
+            if(b.w>0 && b.h>0)cairo_rectangle(cr,b.x,b.y,b.w,b.h);
+        }
+        cairo_fill(cr);
+        if(v->marked_first>=0 && v->marked_last>v->marked_first){
+            PangoAttrList *attrs2=pango_attr_list_new();
+            PangoAttribute *mark=pango_attr_underline_new(PANGO_UNDERLINE_SINGLE);
+            mark->start_index=v->marked_first;mark->end_index=v->marked_last;
+            pango_attr_list_insert(attrs2,mark);
+            pango_layout_set_attributes(layout,attrs2);pango_attr_list_unref(attrs2);
+        }
+        cairo_set_source_rgb(cr,.09,.18,.22);
+        cairo_move_to(cr,r.x-path->doc.offset,r.y+(r.h-height)/2);
+        pango_cairo_show_layout(cr,layout);
+        if(v->visible && d->form.focus==path->ime.id){
+            cairo_rectangle(cr,v->caret.x,v->caret.y+u,MAX(1,u/3),v->caret.h-2*u);
+            cairo_fill(cr);
+        }
+    }
+    g_object_unref(layout);cairo_destroy(cr);cairo_surface_flush(image);cairo_surface_destroy(image);
+}
+static int render(Desktop *d){
+    AuiSurface s;
+    int ok=aui_window_begin(d->window,&s);
+    if(ok<=0)return ok;
+    int scale=aui_window_scale(d->window);
+    Form *f=&d->form;
+    if(form_layout(f,s.width,s.height,MAX(1,(4*scale+60)/120)))
+        form_draw(f,&s,&(FormPainter){d,label,draw_field});
+    else aui_round(&s,&(AuiRect){0,0,s.width,s.height},0,0xfff3f6f5);
+    d->decor=aui_window_decoration(d->window,AUI_DECOR_QUERY);
+    d->controls=d->caption_height=0;
+    if((d->decor&AUI_DECOR_DRAW) && s.width>=48*f->unit && f->unit>0){
+        int u=f->unit;
+        d->caption_height=11*u;
+        d->controls=aui_caption_layout(&(AuiCaption){s.width-2*u,u,9*u,9*u,0,0},d->caption);
+        for(int i=0;i<d->controls;i++){
+            AuiRect r=d->caption[i];
+            if(i==1 && (d->decor&AUI_DECOR_MAXIMIZED)){
+                r.x+=u/2;r.y-=u/2;aui_caption_icon(&s,&r,2,0xff4d656e);
+                r.x-=u;r.y+=u;
+            }
+            aui_caption_icon(&s,&r,i+1,0xff172e38);
+        }
+    }
+    if(d->sync){
+        int id=f->focus,enabled;
+        if(id>0 && id<=2){
+            PathField *p=&f->path[id-1];
+            AuiRect c=d->shape[id-1].view.caret;
+            AuiImeState state={p->path,p->doc.caret,p->doc.anchor,c.x,c.y,MAX(1,c.w),MAX(1,c.h),id,
+                               d->sync==2?AUI_IME_EXTERNAL:0};
+            enabled=aui_ime_focus(d->window,&state);
+        }else enabled=aui_ime_focus(d->window,NULL);
+        if(d->trace)printf("FOCUS id=%d enabled=%d scale=%d\n",id,enabled,scale);
+        d->sync=0;
+    }
+    d->dirty=0;return aui_window_present(d->window)?1:-1;
+}
+static int change(PathField *p,int kind,const char *text,int before,int after,int begin,int end){
+    AuiChange c={text,p->ime.revision,p->ime.id,kind,before,after,begin,end};
+    return form_edit(p,(AuiFieldEvent){.kind=AUI_FIELD_CHANGE,.change=&c},NULL);
+}
+static void input_batch(Desktop *d){
+    int n=0;const AuiImeBatch *b=aui_window_payload(d->window,&n);
+    if(!b || n<(int)sizeof *b || b->id<1 || b->id>2 || b->id!=d->form.focus ||
+       b->commit_bytes<0 || b->preedit_bytes<0 || sizeof *b+(size_t)b->commit_bytes+b->preedit_bytes+2!=(size_t)n)return;
+    PathField *p=&d->form.path[b->id-1];
+    const char *commit=(const char *)(b+1),*mark=commit+b->commit_bytes+1;
+    if(d->trace)printf("IME id=%d commit=[%s] preedit=[%s]\n",b->id,commit,mark);
+    if(b->commit_bytes || b->before || b->after)
+        change(p,AUI_TX_COMMIT,commit,b->before,b->after,0,0);
+    change(p,*mark?AUI_TX_PREEDIT:AUI_TX_CANCEL,mark,0,0,b->begin,b->end);
+    d->sync=1;
+}
+static void action(Desktop *d,int a){
+    Form *f=&d->form;
+    if(a==FORM_START){
+        form_update(f,500,"路径已接收",0);
+        form_update(f,1000,"预览完成，未写入文件",1);
+    }else if(a==FORM_PICK_SOURCE || a==FORM_PICK_OUTPUT){
+        form_focus(f,a);
+#ifdef AUI_PLATFORM_PORTALFILE
+        if(d->request)return;
+        const char *parent=aui_window_export(d->window);
+        d->request=aui_portal_choose(parent?parent:"",a==1?"选择源目录":"选择输出目录",1);
+        if(d->request){d->target=a;return;}
+        aui_window_unexport(d->window);
+        form_note(f,"系统选择器不可用，请手动输入路径");
+#else
+        form_note(f,"请在已聚焦的输入框填写目录");
+#endif
+    }
+}
+static void key(Desktop *d,AuiWindowEvent e){
+    if(!e.value)return;
+    Form *f=&d->form;
+    if(d->trace)printf("KEY id=%d state=%d sym=%x\n",f->focus,e.value,e.code);
+    if(f->menu.choice.open){
+        int cmd=e.code==0xff52?AUI_PREV:e.code==0xff54?AUI_NEXT:e.code==0xff0d?AUI_COMMIT:e.code==0xff1b?AUI_CANCEL:0;
+        if(cmd)action(d,form_menu(f,cmd,0,0));
+        return;
+    }
+    static const AuiActionBinding map[]={
+        {AUI_ACTION_KEY,0xff09,0,1,0},{AUI_ACTION_KEY,0xfe20,AUI_MOD_SHIFT,1,0},
+        {AUI_ACTION_KEY,0xff0d,0,2,0},{AUI_ACTION_KEY,0xffc1,0,3,0}
+    };
+    AuiActionEvent k={AUI_ACTION_KEY,(int)e.code,e.value,(e.modifiers&1)|((e.modifiers&4)?2:0),e.serial,0,0};
+    int command=aui_action_match(&k,map,COUNT(map));
+    if(command==1){form_focus(f,f->focus==1?2:1);return;}
+    if(f->busy || f->focus<1 || f->focus>2)return;
+    PathField *p=&f->path[f->focus-1];
+    if(command && !p->ime.length){action(d,form_action(f,command==2?FORM_START:f->focus));return;}
+    int code=0;
+    if(k.modifiers&AUI_MOD_CTRL){
+        if(e.value==AUI_KEY_REPEAT)return;
+        code=e.code;
+    }else{
+        static const unsigned keys[]={0,0xff51,0xff53,0xff50,0xff57,0xff08,0xffff};
+        for(int i=1;i<COUNT(keys);i++)if(keys[i]==e.code)code=i;
+        if(e.code==0xff1b)code=27;
+    }
+    if(!code){
+        if(!p->ime.length && !(e.modifiers&12) && e.unicode>=32 && e.unicode!=127 && g_unichar_validate(e.unicode)){
+            char str[8]={0};g_unichar_to_utf8(e.unicode,str);change(p,AUI_TX_COMMIT,str,0,0,0,0);
+        }
+        return;
+    }
+    AuiFieldEvent event={.kind=AUI_FIELD_KEY,.key=code,.modifiers=k.modifiers};
+    int result=form_edit(p,event,&d->shape[f->focus-1].view);
+    if(result==AUI_FIELD_COPY || result==AUI_FIELD_CUT){
+        int a=MIN(p->doc.caret,p->doc.anchor),b=MAX(p->doc.caret,p->doc.anchor);
+        if(a==b)return;
+        char buf[FORM_PATH];memcpy(buf,p->path+a,b-a);buf[b-a]=0;
+        if(aui_clipboard_set(d->window,buf,e.serial)==1 && result==AUI_FIELD_CUT)
+            change(p,AUI_TX_COMMIT,"",0,0,0,0);
+    }else if(result==AUI_FIELD_PASTE && aui_clipboard_request(d->window)==1){
+        d->paste_id=f->focus;d->paste_revision=p->ime.revision;
+    }
+}
+static void pointer(Desktop *d,AuiWindowEvent e){
+    Form *f=&d->form;
+    if(e.kind==AUI_WIN_MOTION){
+        if(f->menu.choice.open){form_menu(f,AUI_MENU_HOVER,e.x,e.y);return;}
+        if(f->focus<1 || f->focus>2 || !f->path[f->focus-1].field.dragging)return;
+        form_edit(&f->path[f->focus-1],(AuiFieldEvent){.kind=AUI_FIELD_DRAG,.x=e.x,.y=e.y},&d->shape[f->focus-1].view);
+        d->sync=2;return;
+    }
+    if(e.code!=0x110)return;
+    if(e.value){
+        d->pressed=1;
+        if(f->menu.choice.open || f->busy)return;
+        for(int i=0;i<2;i++){
+            AuiRect r=f->frame[i];
+            if(e.x>=r.x && e.x<r.x+r.w && e.y>=r.y && e.y<r.y+r.h){
+                form_focus(f,i+1);
+                r=f->path[i].field.inner;
+                e.x=CLAMP(e.x,r.x,r.x+r.w-1);e.y=CLAMP(e.y,r.y,r.y+r.h-1);
+                form_edit(&f->path[i],(AuiFieldEvent){.kind=AUI_FIELD_DOWN,.x=e.x,.y=e.y},&d->shape[i].view);
+                d->pressed=0;d->sync=2;return;
+            }
+        }
+        aui_event_dpi(&f->input,f->buttons,3,&(AuiEvent){e.x,e.y,1,0},f->unit*24);
+    }else{
+        if(f->focus>0 && f->focus<=2)
+            form_edit(&f->path[f->focus-1],(AuiFieldEvent){.kind=AUI_FIELD_UP},NULL);
+        if(!d->pressed)return;
+        d->pressed=0;
+        if(f->menu.choice.open)action(d,form_menu(f,AUI_MENU_TAP,e.x,e.y));
+        else action(d,form_action(f,aui_event_dpi(&f->input,f->buttons,3,&(AuiEvent){e.x,e.y,0,0},f->unit*24)));
+        d->sync=2;
+    }
+}
+#ifdef AUI_PLATFORM_PORTALFILE
+static void drop_request(Desktop *d){
+    if(!d->request)return;
+    aui_portal_free(d->request);d->request=NULL;
+    aui_window_unexport(d->window);
+}
+static int portal_step(Desktop *d,AuiWaitSource *source){
+    if(!d->request)return 0;
+    AuiPortalWait q;
+    int status=aui_portal_poll(d->request,&q);
+    if(status==AUI_PORTAL_WAIT){
+        uint64_t when=q.deadline_us==UINT64_MAX?0:q.deadline_us/1000+(q.deadline_us%1000!=0);
+        *source=(AuiWaitSource){.fd=q.fd,.events=q.events,.deadline_ms=when};
+        return 1;
+    }
+    if(status==AUI_PORTAL_OK){
+        const char *uri=aui_portal_uri(d->request);
+        char *host=NULL,*local=uri?g_filename_from_uri(uri,&host,NULL):NULL;
+        const char *result=local && (!host || !*host || !strcmp(host,"localhost"))?local:uri;
+        if(!result || !form_replace(&d->form,d->target,result))form_note(&d->form,"路径过长或无效");
+        g_free(host);g_free(local);
+    }else if(status!=AUI_PORTAL_CANCELLED)form_note(&d->form,"系统选择器不可用，请手动输入路径");
+    drop_request(d);
+    d->sync=2;d->dirty=1;
+    return 0;
+}
+#endif
+static int next_event(Desktop *d,AuiWindowEvent *e){
+#ifdef AUI_PLATFORM_WLWAITSET
+    AuiWaitSource sources[3]={{.window=d->window,.fd=-1}};
+    int count=1;
+#ifdef AUI_PLATFORM_PORTALFILE
+    count+=portal_step(d,&sources[count]);
+#endif
+    if(d->dirty && render(d)<0)return -1;
+    if(aui_wait(sources,count,-1)<0)return -1;
+    return (sources[0].revents&AUI_WAIT_WINDOW)?aui_window_poll(d->window,e,0):0;
+#else
+    return aui_window_poll(d->window,e,-1);
+#endif
+}
+int main(int argc,char **argv){
+    static Desktop d;
+    if(!form_init(&d.form))return 1;
+    d.trace=argc>1 && !strcmp(argv[1],"--trace");
+    d.window=aui_window_create("TeaGFX  /  提取预览",d.trace?"org.auilib.Input":"org.auilib.Form",680,560);
+    if(!d.window)return 1;
+    aui_window_decoration(d.window,aui_manifest()->handoff_window_controls?AUI_DECOR_HANDOFF:AUI_DECOR_AUTO);
+    d.dirty=d.sync=1;
+    int rc=0;
+    for(;;){
+        AuiWindowEvent e;
+        int got=next_event(&d,&e);
+        if(got<0){rc=1;break;}
+        if(!got)continue;
+        if(e.kind==AUI_WIN_CLOSE)break;
+        if(!d.form.unit && e.kind!=AUI_WIN_RESIZE && e.kind!=AUI_WIN_READY)continue;
+        if(e.kind==AUI_WIN_BUTTON && e.code==0x110 && e.value && e.y>=0 && e.y<d.caption_height &&
+           !d.form.menu.choice.open && (aui_window_decoration(d.window,AUI_DECOR_QUERY)&AUI_DECOR_DRAW)){
+            int button=aui_hit(d.caption,d.controls,e.x,e.y);
+            if(button==1)break;
+            int op=button==3?AUI_WIN_MINIMIZE:button==2?
+                   ((d.decor&AUI_DECOR_MAXIMIZED)?AUI_WIN_RESTORE:AUI_WIN_MAXIMIZE):AUI_WIN_MOVE;
+            aui_window_action(d.window,op,0);
+            continue;
+        }
+#ifdef AUI_PLATFORM_PORTALFILE
+        if(d.request && e.kind==AUI_WIN_KEY && e.value && e.code==0xff1b){drop_request(&d);continue;}
+        if(d.request && e.kind!=AUI_WIN_READY && e.kind!=AUI_WIN_RESIZE && e.kind!=AUI_WIN_BLUR)continue;
+#endif
+        switch(e.kind){
+        case AUI_WIN_RESIZE:d.sync=1;break;
+        case AUI_WIN_READY:if(!d.dirty)continue;break;
+        case AUI_WIN_IME:input_batch(&d);break;
+        case AUI_WIN_KEY:
+            if(!e.value)continue;
+            key(&d,e);d.sync=2;break;
+        case AUI_WIN_BUTTON:case AUI_WIN_MOTION:pointer(&d,e);break;
+        case AUI_WIN_WHEEL:form_scroll(&d.form,e.value);break;
+        case AUI_WIN_PASTE:
+            if(e.value==1 && d.paste_id==d.form.focus && d.paste_id>0 && d.paste_id<=2){
+                int n=0;const char *str=aui_window_payload(d.window,&n);
+                PathField *p=d.form.path+d.paste_id-1;
+                if(str && n>0 && n<FORM_PATH && p->ime.revision==d.paste_revision)
+                    change(p,AUI_TX_PASTE,str,0,0,0,0);
+                d.sync=2;
+            }
+            d.paste_id=0;break;
+        case AUI_WIN_RESET:case AUI_WIN_BLUR:
+            form_menu(&d.form,AUI_MENU_BLUR,0,0);d.pressed=0;
+            d.form.input=(AuiInput){0};d.paste_id=0;
+            if(d.form.focus>0 && d.form.focus<=2){
+                int old=d.form.focus;form_focus(&d.form,0);form_focus(&d.form,old);d.sync=1;
+            }
+            break;
+        default:continue;
+        }
+        d.dirty=1;
+        if(render(&d)<0){rc=1;break;}
+    }
+    if(d.trace)printf("FINAL 1=[%s] 2=[%s]\n",d.form.path[0].path,d.form.path[1].path);
+#ifdef AUI_PLATFORM_PORTALFILE
+    drop_request(&d);
+#endif
+    aui_window_destroy(d.window);return rc;
+}

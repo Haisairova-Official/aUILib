@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "modules": {
+    "raster": true,
+    "edit": true,
+    "focus": true,
+    "route": true
+  }
+}

@@ -1,0 +1,34 @@
+#!/bin/sh
+# The XTest helper is built for each run. The caller's display, runtime and
+# session bus never enter the guest environment.
+set -eu
+umask 077
+D=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ "${1:-}" = "--xvfb" ]; then
+    AUI_XVFB=$2
+    shift 2
+fi
+XVFB=$(command -v "${AUI_XVFB:-Xvfb}") || { echo "Install Xvfb or pass --xvfb PATH" >&2; exit 2; }
+XVFB=$(realpath "$XVFB")
+LAB=$(mktemp -d "${AUI_LAB_TMP:-${TMPDIR:-/tmp}}/aui.XXXXXX")
+LAB=$(realpath "$LAB")
+mkdir "$LAB/home" "$LAB/run" "$LAB/tmp"
+echo "$LAB"
+cat > "$LAB/bus.conf" <<DBUS
+<busconfig>
+  <type>session</type>
+  <listen>unix:path=$LAB/run/bus</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" />
+    <allow receive_sender="*" />
+    <allow own="*" />
+  </policy>
+</busconfig>
+DBUS
+exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$LAB/home" XDG_RUNTIME_DIR="$LAB/run" \
+    TMPDIR="$LAB/tmp" XDG_CONFIG_HOME="$LAB/home/.config" XDG_DATA_HOME="$LAB/home/.local/share" \
+    XDG_STATE_HOME="$LAB/home/.local/state" XDG_CACHE_HOME="$LAB/home/.cache" \
+    XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=niri LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+    LAB="$LAB" AUI_XVFB="$XVFB" LIBGL_ALWAYS_SOFTWARE=1 XAUTHORITY="$LAB/auth" \
+    dbus-run-session --config-file="$LAB/bus.conf" -- python3 -Bu "$D/lab.py" "$@"

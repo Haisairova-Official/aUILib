@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "modules": {
+    "button": true,
+    "progress": true,
+    "theme": true
+  },
+  "extensions": {
+    "actions": true,
+    "touch": true,
+    "field": true,
+    "history": true,
+    "softWrap": true,
+    "flex": true,
+    "menu": true,
+    "virtualList": true
+  }
+}

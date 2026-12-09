@@ -24,7 +24,11 @@
 #endif
 .endm
 .macro begin_aui name
-    .text
+#ifdef _WIN32
+    .section .text$\name,"xr"
+#else
+    .section .text.\name,"ax",@progbits
+#endif
     .p2align 4
     .globl \name
 #ifdef _WIN32

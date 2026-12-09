@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "handoffWindowControls": false,
+  "openWindow": true,
+  "initialLayout": "system",
+  "transparent": true,
+  "modules": {
+    "button": true,
+    "switch": true,
+    "slider": true,
+    "glass": true,
+    "animate": true,
+    "matte": true
+  }
+}

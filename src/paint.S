@@ -1,6 +1,7 @@
 .intel_syntax noprefix
 #include "abi.inc"
 
+#if !defined(AUI_SELECT) || defined(AUI_USE_LEGACY)
 /* Legacy ABI: supply a fifth argument of 96 without touching the caller's
  * stack. The SysV form can tail-call using its fifth integer register. */
 .text
@@ -23,7 +24,7 @@ aui_paint:
     jmp aui_paint_dpi
 .size aui_paint, .-aui_paint
 #endif
-
+#endif
 /* Local rectangle at rsp+40. r12 = surface, r13 = control, r14 = theme.
  * Convert only internal metrics. Caller bounds already use device pixels.
  * The slider travel inset is round(9*dpi/96), the same as in aui_event_dpi. */
@@ -83,40 +84,65 @@ begin_aui aui_paint_dpi
     cmp edi, eax
     cmovg edi, eax
     mov ecx, 96
+#if !defined(AUI_SELECT) || defined(AUI_USE_SWITCH) || defined(AUI_USE_SLIDER)
     metric 1, HOVER_GROW
+#endif
     metric 2, RING_WIDTH
+#if !defined(AUI_SELECT) || defined(AUI_USE_SWITCH) || defined(AUI_USE_SLIDER)
     metric 4, INSET_4
+#endif
     metric 8, BUTTON_RADIUS
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
     metric 9, THUMB_RADIUS
+#endif
     mov ebx, [r14]
     test r15d, 1
     cmovnz ebx, [r14+4]
     test r15d, 2
     cmovnz ebx, [r14+8]
     mov ebp, [r13+16]
+#if !defined(AUI_SELECT) || defined(AUI_USE_CHECKBOX)
+    cmp ebp,4
+    je .Lchoice
+#endif
+#if !defined(AUI_SELECT) || defined(AUI_USE_RADIO)
+    cmp ebp,5
+    je .Lchoice
+#endif
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
     cmp ebp, 3
     je .Lslider
+#endif
     cmp ebp, 1
     jl .Ldone
+#if !defined(AUI_SELECT) || defined(AUI_USE_SWITCH)
     cmp ebp, 2
     jg .Ldone
+#else
+    jne .Ldone
+#endif
     rect_copy
     test r15d, 4
     jz .Lbody
     inset RING_WIDTH, 1
     mov eax, [rsp+BUTTON_RADIUS]
     add eax, [rsp+RING_WIDTH]
+#if !defined(AUI_SELECT) || defined(AUI_USE_SWITCH)
     cmp ebp, 1
     je .Lring
     mov eax, 16384
 .Lring:
+#endif
     paint eax, [r14+20]
     rect_copy
 .Lbody:
+#if !defined(AUI_SELECT) || defined(AUI_USE_SWITCH)
     cmp ebp, 2
     je .Lswitch
+#endif
     paint [rsp+BUTTON_RADIUS], ebx
     jmp .Ldone
+#if !defined(AUI_SELECT) || defined(AUI_USE_SWITCH)
 .Lswitch:
     mov ebp, [r13+20]
     test r15d, 8
@@ -163,7 +189,8 @@ begin_aui aui_paint_dpi
 .Ldrawknob:
     paint 16384, [r14+16]
     jmp .Ldone
-
+#endif
+#if !defined(AUI_SELECT) || defined(AUI_USE_SLIDER)
 .Lslider:
     mov ebp, [r13+8]
     sub ebp, [rsp+THUMB_RADIUS]
@@ -219,5 +246,81 @@ begin_aui aui_paint_dpi
     inset HOVER_GROW, 1
 .Ldot:
     paint 16384, ebx
+#endif
+#if !defined(AUI_SELECT) || defined(AUI_USE_CHECKBOX) || defined(AUI_USE_RADIO)
+    jmp .Ldone
+.macro choice_paint color
+    mov [rsp+92],edi
+    mov [rsp+96],esi
+    paint [rsp+96],\color
+    mov edi,[rsp+92]
+    mov esi,[rsp+96]
+.endm
+.Lchoice:
+    rect_copy
+    mov edi,[rsp+48]
+    cmp edi,[rsp+52]
+    cmovg edi,[rsp+52]
+    cmp edi,5
+    jl .Ldone
+    mov esi,edi
+    shr esi,2
+    cmp ebp,5
+    jne 1f
+    mov esi,16384
+1:  test r15d,4
+    jz 2f
+    inset RING_WIDTH,1
+    choice_paint [r14+20]
+    rect_copy
+2:  cmp dword ptr [r13+20],0
+    jne .Lchecked
+    choice_paint ebx
+    inset RING_WIDTH
+    choice_paint [r14+12]
+    jmp .Ldone
+.Lchecked:
+    choice_paint ebx
+#if !defined(AUI_SELECT) || defined(AUI_USE_RADIO)
+    cmp ebp,5
+    jne 3f
+    shr edi,2
+    mov [rsp+56],edi
+    inset 56
+    choice_paint [r14+16]
+    jmp .Ldone
+3:
+#endif
+#if !defined(AUI_SELECT) || defined(AUI_USE_CHECKBOX)
+    /* Two diagonal runs, joined at one third of the mark width. */
+    mov eax,edi
+    shr eax,3
+    or eax,1
+    mov [rsp+48],eax
+    mov [rsp+52],eax
+    mov edx,edi
+    shr edx,2
+    add [rsp+40],edx
+    shr edi,1
+    add [rsp+44],edi
+    mov ebp,edi
+    shr ebp,2
+    mov esi,eax
+    shr esi,1
+    sub [rsp+40],esi
+    sub [rsp+44],esi
+    xor ebx,ebx
+4:  choice_paint [r14+16]
+    inc dword ptr [rsp+40]
+    cmp ebx,ebp
+    jae 5f
+    inc dword ptr [rsp+44]
+    jmp 6f
+5:  dec dword ptr [rsp+44]
+6:  inc ebx
+    cmp ebx,edi
+    jle 4b
+#endif
+#endif
 .Ldone:
 end_aui aui_paint_dpi

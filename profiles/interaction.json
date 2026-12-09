@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "extensions": {
+    "actions": true,
+    "focusRoute": true,
+    "gestureScroll": true,
+    "inertia": true,
+    "longPress": true,
+    "semantics": true,
+    "textGeometry": true,
+    "textIndex": true,
+    "touch": true,
+    "transaction": true
+  }
+}

@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auilib"
+version = "0.3.0"
+description = "ctypes bindings for the 64-bit little-endian aUILib native library (provided separately)"
+requires-python = ">=3.9"
+license = "AGPL-3.0-only"
+
+[tool.setuptools]
+packages = ["auilib"]

@@ -1,0 +1,41 @@
+.intel_syntax noprefix
+#include "abi.inc"
+begin_aui aui_align
+    mov r12,ARG1
+    mov r13,ARG2
+    mov ebx,ARG3D
+    mov ebp,ARG4D
+    cmp ebx,3
+    ja .Lbad
+    cmp ebp,3
+    ja .Lbad
+    xor edi,edi
+.Laxis:
+    mov eax,[r12+rdi+8]
+    mov edx,[r13+rdi+8]
+    cmp eax,16384
+    ja .Lbad
+    cmp edx,16384
+    ja .Lbad
+    cmp edx,eax
+    cmovg edx,eax
+    cmp ebx,3
+    cmove edx,eax
+    sub eax,edx
+    imul eax,ebx
+    shr eax,1
+    add eax,[r12+rdi]
+    mov [rsp+rdi+40],eax
+    mov [rsp+rdi+48],edx
+    mov ebx,ebp
+    add edi,4
+    cmp edi,8
+    jb .Laxis
+    movdqu xmm0,[rsp+40]
+    movdqu [r13],xmm0
+    mov eax,1
+    jmp .Lend
+.Lbad:
+    xor eax,eax
+.Lend:
+    end_aui aui_align

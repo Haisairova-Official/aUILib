@@ -5,10 +5,28 @@
 extern "C" {
 #endif
 
+/* Immutable per-build policy. The window host applies these preferences. */
+enum { AUI_LAYOUT_SYSTEM, AUI_LAYOUT_FLOATING, AUI_LAYOUT_TILED };
+typedef struct {
+    int handoff_window_controls, open_window, initial_layout, transparent;
+} AuiManifest;
+const AuiManifest *aui_manifest(void);
+
 /* Opaque 0xFFRRGGBB canvas, positive stride in pixels. Geometry in pixels.
  * Dimensions and coordinate magnitudes must not exceed 16384. */
 typedef struct { uint32_t *pixels; int width, height, stride; } AuiSurface;
 typedef struct { int x, y, w, h; } AuiRect;
+
+/* Fixed-cell bitmap font. rows has count * height entries, bit 0 at left.
+ * Byte-indexed glyphs, NUL terminated. Missing glyphs advance as blanks.
+ * Foreground is copied as premultiplied ARGB. Returns cells visited. */
+typedef struct {
+    const uint32_t *rows;
+    int width, height, first, count, advance;
+    uint32_t argb;
+} AuiBitmapFont;
+int aui_bitmap_text(const AuiSurface *surface,const AuiRect *clip,
+                    const char *text,const AuiBitmapFont *font);
 
 void aui_round(const AuiSurface *surface, const AuiRect *rect, int radius, uint32_t argb);
 /* One separable box pass, packed rows, edge replication. Scratch holds w*h
@@ -20,10 +38,12 @@ void aui_blur(uint32_t *pixels, uint32_t *scratch, int width, int height, int ra
 int aui_glass(const AuiSurface *surface, const AuiRect *panel, int corner,
               int blur, uint32_t tint, uint32_t *layer, uint32_t *scratch);
 
-enum { AUI_BUTTON = 1, AUI_SWITCH, AUI_SLIDER };
+enum { AUI_BUTTON = 1, AUI_SWITCH, AUI_SLIDER, AUI_CHECKBOX, AUI_RADIO };
 enum { AUI_TAB = 9, AUI_BACKTAB = -9, AUI_ENTER = 13, AUI_SPACE = 32,
        AUI_LEFT = 37, AUI_RIGHT = 39 };
 typedef struct { AuiRect bounds; int kind, value; } AuiControl;
+/* Checkbox values are 0/1. Adjacent radio controls form one exclusive
+ * group. Separate groups with another control or separate event arrays. */
 /* Zero-initialize once. Indices are one-based. Zero means no target. */
 typedef struct { int hot, active, focus, down; } AuiInput;
 typedef struct { int x, y, down, key; } AuiEvent;
@@ -32,6 +52,8 @@ typedef struct { int x, y, down, key; } AuiEvent;
 int aui_event(AuiInput *input, AuiControl *controls, int count, const AuiEvent *event);
 
 typedef struct { uint32_t accent, hover, pressed, track, thumb, focus; } AuiTheme;
+/* Optional read-only build palette. Hosts can still pass a custom theme. */
+const AuiTheme *aui_theme(void);
 /* Paint one control. Text is drawn by the host after this call. */
 void aui_paint(const AuiSurface *surface, const AuiControl *control,
                const AuiTheme *theme, int state);

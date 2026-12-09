@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "modules": {"raster": true, "edit": true, "imeEdit": true, "button": true,
+              "caption": true, "captionIcon": true, "manifest": true},
+  "platforms": ["wlrepeat", "wlime", "wlclipboard", "wldnd", "pangotext",
+                "wayland", "wlwaitset", "wlwake", "wlpopup", "wldecoration"]
+}

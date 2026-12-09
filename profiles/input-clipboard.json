@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "platforms": ["wlkeyboard", "wlime", "wlclipboard", "pangotext"],
+  "modules": {"raster": true, "edit": true, "imeEdit": true}
+}

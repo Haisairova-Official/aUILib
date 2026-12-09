@@ -1,0 +1,66 @@
+.intel_syntax noprefix
+#include "abi.inc"
+begin_aui aui_popup
+    mov r12,ARG1
+    mov r13,ARG2
+    mov r14,ARG3
+    mov ebp,ARG4D
+    test ebp,ebp
+    js .Lbad
+    mov ebx,[r14+8]
+    cmp ebx,[r12+8]
+    cmovg ebx,[r12+8]
+    test ebx,ebx
+    jle .Lbad
+    mov esi,[r14+12]
+    test esi,esi
+    jle .Lbad
+    mov edi,[r12+12]
+    test edi,edi
+    jle .Lbad
+    mov r8d,[r13]
+    mov eax,[r12]
+    add eax,[r12+8]
+    sub eax,ebx
+    cmp r8d,eax
+    cmovg r8d,eax
+    cmp r8d,[r12]
+    cmovl r8d,[r12]
+    mov ecx,[r13+4]
+    mov edx,ecx
+    sub edx,ebp
+    add ecx,[r13+12]
+    add ecx,ebp
+    cmp ecx,[r12+4]
+    cmovl ecx,[r12+4]
+    add edi,[r12+4]
+    cmp edx,edi
+    cmovg edx,edi
+    sub edi,ecx
+    mov eax,1
+    cmp edi,esi
+    jge .Lstore
+    mov r9d,edx
+    sub r9d,[r12+4]
+    cmp edi,r9d
+    jge .Lbelow
+    mov eax,-1
+    cmp esi,r9d
+    cmovg esi,r9d
+    mov ecx,edx
+    sub ecx,esi
+    jmp .Lstore
+.Lbelow:
+    mov esi,edi
+.Lstore:
+    test esi,esi
+    jle .Lbad
+    mov [r14],r8d
+    mov [r14+4],ecx
+    mov [r14+8],ebx
+    mov [r14+12],esi
+    jmp .Lend
+.Lbad:
+    xor eax,eax
+.Lend:
+    end_aui aui_popup

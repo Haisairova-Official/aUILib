@@ -1,0 +1,352 @@
+{
+  "schema": 1,
+  "source_zip_sha256": "063c944ee8f7adb106aba468ac94e71ee414c1f1ddd79d06e35f0281c971ec00",
+  "target": "linux-x86_64",
+  "compact": true,
+  "gcc": "16.2.1",
+  "lld": "23.1.5",
+  "profiles": {
+    "core": {
+      "bytes": 14568,
+      "needed": [],
+      "window_state_bytes": 0,
+      "exports": [
+        "aui_align",
+        "aui_animate",
+        "aui_bitmap_text",
+        "aui_blur",
+        "aui_box",
+        "aui_caption_icon",
+        "aui_caption_layout",
+        "aui_crossfade",
+        "aui_dispatch",
+        "aui_edit_init",
+        "aui_edit_insert",
+        "aui_edit_insert_lines",
+        "aui_edit_key",
+        "aui_edit_line_key",
+        "aui_edit_move",
+        "aui_edit_paint",
+        "aui_edit_reveal",
+        "aui_event",
+        "aui_event_dpi",
+        "aui_focus_next",
+        "aui_frame_hit",
+        "aui_glass",
+        "aui_grid_cell",
+        "aui_hit",
+        "aui_hscroll_paint",
+        "aui_hscroll_pointer",
+        "aui_manifest",
+        "aui_matte",
+        "aui_paint",
+        "aui_paint_dpi",
+        "aui_popup",
+        "aui_progress",
+        "aui_round",
+        "aui_scroll_by",
+        "aui_scroll_paint",
+        "aui_scroll_pointer",
+        "aui_scroll_range",
+        "aui_scroll_thumb",
+        "aui_select",
+        "aui_step",
+        "aui_theme",
+        "aui_viewport"
+      ]
+    },
+    "window": {
+      "bytes": 17112,
+      "needed": [
+        "libwayland-client.so.0",
+        "libc.so.6"
+      ],
+      "window_state_bytes": 4464,
+      "exports": [
+        "aui_round",
+        "aui_window_action",
+        "aui_window_begin",
+        "aui_window_create",
+        "aui_window_destroy",
+        "aui_window_poll",
+        "aui_window_present",
+        "aui_window_scale"
+      ]
+    },
+    "native": {
+      "bytes": 25896,
+      "needed": [
+        "libpangocairo-1.0.so.0",
+        "libpango-1.0.so.0",
+        "libgobject-2.0.so.0",
+        "libcairo.so.2",
+        "libwayland-client.so.0",
+        "libxkbcommon.so.0",
+        "libc.so.6"
+      ],
+      "window_state_bytes": 4464,
+      "exports": [
+        "aui_label",
+        "aui_round",
+        "aui_text_measure",
+        "aui_window_action",
+        "aui_window_begin",
+        "aui_window_create",
+        "aui_window_destroy",
+        "aui_window_poll",
+        "aui_window_present",
+        "aui_window_scale",
+        "aui_wl_apply",
+        "aui_wl_available",
+        "aui_wl_capabilities",
+        "aui_wl_clear",
+        "aui_wl_dispose",
+        "aui_wl_global",
+        "aui_wl_remove"
+      ]
+    },
+    "native-full": {
+      "bytes": 37576,
+      "needed": [
+        "libpangocairo-1.0.so.0",
+        "libpango-1.0.so.0",
+        "libgobject-2.0.so.0",
+        "libcairo.so.2",
+        "libwayland-client.so.0",
+        "libxkbcommon.so.0",
+        "libc.so.6"
+      ],
+      "window_state_bytes": 4464,
+      "exports": [
+        "aui_align",
+        "aui_animate",
+        "aui_bitmap_text",
+        "aui_blur",
+        "aui_box",
+        "aui_caption_icon",
+        "aui_caption_layout",
+        "aui_crossfade",
+        "aui_dispatch",
+        "aui_edit_init",
+        "aui_edit_insert",
+        "aui_edit_insert_lines",
+        "aui_edit_key",
+        "aui_edit_line_key",
+        "aui_edit_move",
+        "aui_edit_paint",
+        "aui_edit_reveal",
+        "aui_event",
+        "aui_event_dpi",
+        "aui_focus_next",
+        "aui_frame_hit",
+        "aui_glass",
+        "aui_grid_cell",
+        "aui_hit",
+        "aui_hscroll_paint",
+        "aui_hscroll_pointer",
+        "aui_label",
+        "aui_manifest",
+        "aui_matte",
+        "aui_paint",
+        "aui_paint_dpi",
+        "aui_popup",
+        "aui_progress",
+        "aui_round",
+        "aui_scroll_by",
+        "aui_scroll_paint",
+        "aui_scroll_pointer",
+        "aui_scroll_range",
+        "aui_scroll_thumb",
+        "aui_select",
+        "aui_step",
+        "aui_text_measure",
+        "aui_theme",
+        "aui_viewport",
+        "aui_window_action",
+        "aui_window_begin",
+        "aui_window_create",
+        "aui_window_destroy",
+        "aui_window_poll",
+        "aui_window_present",
+        "aui_window_scale",
+        "aui_wl_apply",
+        "aui_wl_available",
+        "aui_wl_capabilities",
+        "aui_wl_clear",
+        "aui_wl_dispose",
+        "aui_wl_global",
+        "aui_wl_remove"
+      ]
+    }
+  },
+  "window_state_scope": "Initial calloc only. Excludes external library allocations and two dynamic pixel buffers of width * height * 4 bytes each.",
+  "abi": {
+    "structs": {
+      "AuiWindowEvent": {
+        "size": 32,
+        "alignment": 4,
+        "offsets": {
+          "kind": 0,
+          "x": 4,
+          "y": 8,
+          "value": 12,
+          "code": 16,
+          "modifiers": 20,
+          "unicode": 24,
+          "serial": 28
+        }
+      },
+      "AuiEdit": {
+        "size": 32,
+        "alignment": 8,
+        "offsets": {
+          "text": 0,
+          "capacity": 8,
+          "length": 12,
+          "caret": 16,
+          "anchor": 20,
+          "offset": 24
+        }
+      },
+      "AuiSurface": {
+        "size": 24,
+        "alignment": 8,
+        "offsets": {
+          "pixels": 0,
+          "width": 8,
+          "height": 12,
+          "stride": 16
+        }
+      },
+      "AuiRect": {
+        "size": 16,
+        "alignment": 4,
+        "offsets": {
+          "x": 0,
+          "y": 4,
+          "w": 8,
+          "h": 12
+        }
+      },
+      "AuiFont": {
+        "size": 24,
+        "alignment": 8,
+        "offsets": {
+          "family": 0,
+          "size": 8,
+          "weight": 12,
+          "argb": 16,
+          "flags": 20
+        }
+      }
+    },
+    "constants": {
+      "AUI_WIN_RESIZE": 1,
+      "AUI_WIN_CLOSE": 2,
+      "AUI_WIN_MOTION": 3,
+      "AUI_WIN_BUTTON": 4,
+      "AUI_WIN_WHEEL": 5,
+      "AUI_WIN_KEY": 6,
+      "AUI_WIN_BLUR": 7,
+      "AUI_WIN_LEAVE": 8,
+      "AUI_WIN_READY": 9,
+      "AUI_WIN_RESET": 10,
+      "AUI_WIN_MINIMIZE": 1,
+      "AUI_WIN_MAXIMIZE": 2,
+      "AUI_WIN_RESTORE": 3,
+      "AUI_WIN_MOVE": 4,
+      "AUI_WIN_RESIZE_EDGE": 5,
+      "AUI_WIN_GLASS": 6
+    },
+    "signatures": {
+      "aui_edit_init": [
+        "c_int",
+        "LP_AuiEdit",
+        "LP_c_char",
+        "c_int"
+      ],
+      "aui_edit_insert": [
+        "c_int",
+        "LP_AuiEdit",
+        "c_char_p"
+      ],
+      "aui_edit_insert_lines": [
+        "c_int",
+        "LP_AuiEdit",
+        "c_char_p"
+      ],
+      "aui_edit_line_key": [
+        "void",
+        "LP_AuiEdit",
+        "c_int",
+        "c_int"
+      ],
+      "aui_edit_move": [
+        "void",
+        "LP_AuiEdit",
+        "c_int",
+        "c_int"
+      ],
+      "aui_edit_key": [
+        "void",
+        "LP_AuiEdit",
+        "c_int",
+        "c_int"
+      ],
+      "aui_edit_reveal": [
+        "void",
+        "LP_AuiEdit",
+        "c_int",
+        "c_int"
+      ],
+      "aui_edit_paint": [
+        "void",
+        "LP_AuiSurface",
+        "LP_AuiRect",
+        "LP_AuiRect",
+        "LP_AuiEdit",
+        "c_int",
+        "c_int",
+        "c_int",
+        "c_int",
+        "LP_AuiTheme"
+      ],
+      "aui_window_create": [
+        "c_void_p",
+        "c_char_p",
+        "c_char_p",
+        "c_int",
+        "c_int"
+      ],
+      "aui_window_destroy": [
+        "void",
+        "c_void_p"
+      ],
+      "aui_window_poll": [
+        "c_int",
+        "c_void_p",
+        "LP_AuiWindowEvent",
+        "c_int"
+      ],
+      "aui_window_begin": [
+        "c_int",
+        "c_void_p",
+        "LP_AuiSurface"
+      ],
+      "aui_window_present": [
+        "c_int",
+        "c_void_p"
+      ],
+      "aui_window_action": [
+        "c_int",
+        "c_void_p",
+        "c_int",
+        "c_int"
+      ],
+      "aui_window_scale": [
+        "c_int",
+        "c_void_p"
+      ]
+    }
+  }
+}

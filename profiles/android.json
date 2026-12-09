@@ -1,0 +1,6 @@
+{
+  "version": 2,
+  "modules": {"raster": true},
+  "extensions": {"touch": true},
+  "platforms": ["android"]
+}

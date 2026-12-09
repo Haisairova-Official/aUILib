@@ -3,6 +3,7 @@
 
 /* AuiMotion is caller-owned. Evaluate the same curve for every frame rate.
  * Using scalar SSE2 doubles also keeps UINT_MAX durations well-defined. */
+#if !defined(AUI_SELECT) || defined(AUI_USE_ANIMATE)
 begin_aui aui_animate
     mov r12, ARG1
     mov ebx, ARG2D
@@ -55,6 +56,7 @@ begin_aui aui_animate
     xor eax, eax
 .Lret:
 end_aui aui_animate
+#endif
 
 /* Two BGRA pixels per iteration. Blend as (dst*(256-w)+src*w+128)/256. */
 .macro interpolate op
@@ -70,6 +72,7 @@ end_aui aui_animate
     packuswb xmm0, xmm0
     \op [rdi], xmm0
 .endm
+#if !defined(AUI_SELECT) || defined(AUI_USE_CROSSFADE)
 begin_aui aui_crossfade
     mov rdi, ARG1
     mov rsi, ARG2
@@ -112,6 +115,7 @@ begin_aui aui_crossfade
     interpolate movd
 .Lblend_done:
 end_aui aui_crossfade
+#endif
 
 /* For source-over, Cblack = A*C and Cwhite = A*C + (1-A).
  * Use the minimum RGB difference to absorb rounding and ignore GDI's
@@ -132,6 +136,7 @@ end_aui aui_crossfade
     pxor xmm0, xmm1
     \op [rdi], xmm0
 .endm
+#if !defined(AUI_SELECT) || defined(AUI_USE_MATTE)
 begin_aui aui_matte
     mov rdi, ARG1
     mov rsi, ARG2
@@ -164,3 +169,4 @@ begin_aui aui_matte
     jnz .Ltail
 .Lmatte_done:
 end_aui aui_matte
+#endif
