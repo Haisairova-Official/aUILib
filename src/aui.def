@@ -1,0 +1,12 @@
+LIBRARY aui.dll
+EXPORTS
+    aui_round
+    aui_blur
+    aui_glass
+    aui_event
+    aui_paint
+    aui_paint_dpi
+    aui_event_dpi
+    aui_animate
+    aui_crossfade
+    aui_matte
