@@ -54,3 +54,20 @@ python3 -B tests/aulc_wide.py --program build/Aulc/Aulc --out build/Aulc/wide
 ```
 
 第一条命令运行模型测试、重建四种 ELF，核对可选代码、动态依赖和汇编归档，保存 sizes.json。后两条需要 niri、Xvfb、xauth、X11 和 XTest 开发文件以及 Pillow。它们在私有显示器里验证输入、窗口控件、过渡、进制、截断和缩放状态。截图是 200% 缩放下的真实窗口。
+
+## Android 触屏版
+
+Android 7.0 及以上，ARM64。用系统 NativeActivity 启动，应用用 C 编写，清单仅选择汇编 grid、hit、raster、android 和 androidlabel。APK 不含 DEX，不需要网络权限。此次调试签名包 24,793 B，安装时系统另解压原生库。桌面版仍保留上文的逐键结算逻辑。
+
+触屏版会预览完整算式，点等号确认，用「步骤」查看求值顺序。支持嵌套括号、幂、阶乘、隐式乘法、角度与弧度。百分号表示除以 100。INV 展开反三角等函数，Ans 引用上次结果，↑ 调回最近算式。点「程序员」切换到独立整数页，按位宽切换 8、16、32、64 位。算式最多 512 字节，嵌套上限 64 层。求值步骤是数值运算过程，不做符号推导。
+
+Android 15 模拟器通过 ARM64 转译和 16 KiB 页实测，2+3×4 得到 14，sin(30°)+√81 得到 9.5，HEX FF 对应 DEC 255。ARM64 真机待验。
+
+安装 Android SDK 35、Build Tools 35.0.0、NDK 28.2.13676358 和 JDK 后，设置 ANDROID_HOME，在仓库根目录运行。下列测试密钥只供本地使用。
+
+```sh
+mkdir -p build/aulc-android
+keytool -genkeypair -keystore build/aulc-android/debug.jks -alias auidebug -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Aulc test"
+sh samples/Aulc/android/build.sh build/aulc-android build/aulc-android/debug.jks
+adb install -r build/aulc-android/Aulc.apk
+```
