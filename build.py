@@ -8,7 +8,7 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 
-from tools.footprint import report
+from tools.footprint import report, RELEASE_LIMIT, enforce_release_budget
 from tools import targets
 from tools.manifest import generate, library_sources
 from tools.platforms import PUBLIC, libraries, symbols
@@ -55,6 +55,8 @@ flags = ["-std=c11", "-Os", "-Wall", "-Wextra", "-Werror", "-Iinclude", "-s"]
 link = [f"-L{output}", "-laui"] + ([] if win else ["-Wl,-rpath,$ORIGIN"])
 if args.budget is not None and args.budget < 1:
     parser.error("--budget must be positive")
+if args.target != "static" and args.budget is not None and args.budget > RELEASE_LIMIT:
+    parser.error(f"--budget cannot exceed the {RELEASE_LIMIT} byte release limit")
 if args.compact:
     if win or args.target == "static" or not shutil.which("ld.lld"):
         parser.error("--compact requires Linux, ld.lld and a dynamic target")
@@ -78,6 +80,17 @@ print("Platforms:", ", ".join(native) or "none", flush=True)
 if demo_requested and DEMO - enabled:
     parser.error("Material Studio requires modules: " + ", ".join(sorted(DEMO - enabled)))
 print("Modules:", ", ".join(sorted(enabled)) or "none", flush=True)
+
+# A demo is one release: keep its library, settings and executable together
+# until linking, the combined budget and any requested checks have succeeded.
+if demo_requested:
+    release_output = output
+    output = Path(staging.name) / "release"
+    output.mkdir()
+    lib = output / lib.name
+    demo = output / demo.name
+    settings = output / settings.name
+    link[0] = f"-L{output}"
 
 def run(*cmd):
     sp.run(cmd, check=True)
@@ -165,14 +178,12 @@ def build_library(directory, selected, header, adapters=()):
             if not adapters and not extensions:
                 limit = 16384
             elif args.full or (extensions and extensions == EXTENSIONS.keys()):
-                limit = 102400
+                limit = RELEASE_LIMIT
             else:
                 limit = 65536
             limit = args.budget or limit
             report(dest, members, selected, adapters, limit, args.compact or args.budget is not None,
                    win, triple, use_llvm)
-            if dest.stat().st_size > 102_400 and args.budget is None:
-                sys.exit("Release library exceeds 100 KiB.")
             Path(str(dest) + ".json").replace(directory / (lib.name + ".json"))
         if win:
             definition.replace(directory / definition.name)
@@ -207,8 +218,11 @@ if args.target == "static":
     sys.exit(0)
 
 build_library(output, enabled, candidate, native)
-targets.publish_settings(output_lock, triple, candidate, settings)
-staging.cleanup()
+if demo_requested:
+    shutil.copyfile(candidate, settings)
+else:
+    targets.publish_settings(output_lock, triple, candidate, settings)
+    staging.cleanup()
 size = lib.stat().st_size
 print(f"{lib}: {size:,} bytes", flush=True)
 
@@ -248,12 +262,14 @@ if demo_requested:
         extra = [f"-I{output}", "-include", settings, "-fno-math-errno",
                  "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections"]
         extra += shlex.split(sp.check_output(["pkg-config", "--cflags", "--libs", *packages], text=True))
-    run(*driver, *flags, "examples/demo.c", *hosts, *link, *extra, "-lm", "-o", demo)
+    with TemporaryDirectory(dir=output) as tmp:
+        candidate_demo = Path(tmp) / demo.name
+        run(*driver, *flags, "examples/demo.c", *hosts, *link, *extra, "-lm", "-o", candidate_demo)
+        enforce_release_budget(size + candidate_demo.stat().st_size)
+        candidate_demo.replace(demo)
     print(f"{demo}: {demo.stat().st_size:,} bytes", flush=True)
     total = size + demo.stat().st_size
     print(f"Library + demo: {total:,} / 100,000 bytes", flush=True)
-    if total > 100_000:
-        sys.exit("Release library and demo together exceed 100 KB.")
     if args.smoke:
         run(demo, "--smoke")
         print("Demo frame OK.")
@@ -263,3 +279,14 @@ if demo_requested:
             sys.exit(f"Could not probe the native window system (exit {result}).")
         api = "DWM Desktop Acrylic" if win else "Linux compositor blur"
         print(f"{api}: {'API accepted / advertised' if not result else 'not detected'}.")
+    for artifact in output.iterdir():
+        if artifact == settings:
+            continue
+        dest = release_output / artifact.name
+        if artifact.is_dir():
+            shutil.copytree(artifact, dest, dirs_exist_ok=True)
+        else:
+            artifact.replace(dest)
+    targets.publish_settings(output_lock, triple, settings, release_output / settings.name)
+    staging.cleanup()
+    print(f"Published: {release_output / demo.name}", flush=True)

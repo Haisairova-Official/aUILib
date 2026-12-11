@@ -1,6 +1,6 @@
 # P15 预览表单局部重绘实测
 
-[tea-frame.json](../profiles/tea-frame.json) 在普通预览上增加了 [wlframe](p15-frame.md) 和 [damage](p15-damage.md)。两项都是可选的汇编模块。C 示例保留一份 40 B 的双槽损伤历史和一个等待帧通知的标志。编译为 Linux x86-64 单文件时，普通预览为 77,568 B，局部重绘版为 79,424 B，增加 1,856 B。库内每窗口固定状态由 6,088 B 增至 6,096 B。
+[tea-frame.json](../profiles/tea-frame.json) 在普通预览上增加了 [wlframe](p15-frame.md) 和 [damage](p15-damage.md)。两项都是可选的汇编模块。C 示例保留一份 40 B 的双槽损伤历史和一个等待帧通知的标志。P15 当时编译为 Linux x86-64 单文件时，普通预览为 77,568 B，局部重绘版为 79,424 B，增加 1,856 B。当前体积见[稳定性验收](stability.md)。库内每窗口固定状态由 6,088 B 增至 6,096 B。
 
 ## 哪些区域需要重绘
 

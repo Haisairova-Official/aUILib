@@ -59,6 +59,51 @@
     mov \d,\s
 .endm
 .macro li d,n
+    /* A 32-bit write also clears the high half without changing flags. */
+    .if (\n)>=0 && (\n)<=0xffffffff
+    .set .Limm\@,0
+    .irp low,ax,bx,cx,dx,di,si,bp,sp
+    .ifc \d,r\low
+    mov e\low,\n
+    .set .Limm\@,1
+    .endif
+    .endr
+    .ifc \d,r8
+    mov r8d,\n
+    .set .Limm\@,1
+    .endif
+    .ifc \d,r9
+    mov r9d,\n
+    .set .Limm\@,1
+    .endif
+    .ifc \d,r10
+    mov r10d,\n
+    .set .Limm\@,1
+    .endif
+    .ifc \d,r11
+    mov r11d,\n
+    .set .Limm\@,1
+    .endif
+    .ifc \d,r12
+    mov r12d,\n
+    .set .Limm\@,1
+    .endif
+    .ifc \d,r13
+    mov r13d,\n
+    .set .Limm\@,1
+    .endif
+    .ifc \d,r14
+    mov r14d,\n
+    .set .Limm\@,1
+    .endif
+    .ifc \d,r15
+    mov r15d,\n
+    .set .Limm\@,1
+    .endif
+    .if .Limm\@
+    .exitm
+    .endif
+    .endif
     mov \d,\n
 .endm
 .macro addr d,l

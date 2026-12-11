@@ -1,5 +1,7 @@
 # P14 预览表单的读屏配置
 
+本文保留 P14 的交互验收。下表为当时的体积，读屏版的 101,624 字节超过现行 100,000 字节上限；当前优化后的体积与复测见[稳定性验收](stability.md)。
+
 在仓库根目录运行以下命令。普通版沿用 `profiles/tea-preview.json`。需要读屏时选择 [tea-accessible.json](../profiles/tea-accessible.json)，额外链接系统 GIO。两份可执行文件都可以单独复制到满足其系统依赖的机器。
 
 ```sh

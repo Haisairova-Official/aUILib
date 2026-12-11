@@ -47,8 +47,11 @@ def check_baseline():
             assert lib.stat().st_size == meta["bytes"] <= spec["bytes"], (name, meta["bytes"])
             assert exports == spec["exports"], (name, exports)
             assert deps == spec["needed"] == sorted(meta["needed"]), (name, deps)
-            for key in ("window_state_bytes", "modules", "platforms", "budget_bytes"):
+            for key in ("window_state_bytes", "modules", "platforms"):
                 assert meta[key] == spec[key], (name, key, meta[key], spec[key])
+            # Keep the historical measurements intact while applying today's
+            # decimal release ceiling to the old complete profile.
+            assert meta["budget_bytes"] == min(spec["budget_bytes"], 100_000), name
             assert sorted(meta["objects"]) == sorted(Path(s).stem for s in spec["sources"]), name
             print(f"{name}: {meta['bytes']} B ({meta['bytes'] - spec['bytes']:+d}), "
                   f"{len(exports)} exports, {len(deps)} deps, state={meta['window_state_bytes']} B")

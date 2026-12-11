@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools import manifest, modules, platforms, sdk_config, targets
 from tools.graph import resolve_plan
+from tools.budget import RELEASE_LIMIT
 
 
 def plan(config, triple):
@@ -55,7 +56,7 @@ def build(args, folder, source, final=False):
         # The final build always uses the normal enforcement rules.
         opts = ["--compact"] if kind == "lib" else []
         if not final and kind == "lib":
-            opts += ["--budget", "102400"]
+            opts += ["--budget", str(RELEASE_LIMIT)]
         if args.sysroot:
             opts += ["--sysroot", args.sysroot]
         subprocess.run(

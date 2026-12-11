@@ -28,6 +28,10 @@
     .long 32,.Leditable-.
     .long 64,.Lvalue-.
     .long 0
+/* These strings have no layout dependency; keep the role list above intact. */
+#if defined(__x86_64__)
+.section .rodata.str1.1,"aMS",%progbits,1
+#endif
 .Laccessible: .asciz "org.a11y.atspi.Accessible"
 .Lapp: .asciz "org.a11y.atspi.Application"
 .Lcomponent: .asciz "org.a11y.atspi.Component"

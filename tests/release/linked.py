@@ -45,7 +45,7 @@ def build(root, triple, sysroots):
                 "-lcairo", "-lwayland-client", "-lxkbcommon"]
     else:
         libs = shlex.split(run("pkg-config", "--cflags", "--libs", "pangocairo", "wayland-client", "xkbcommon"))
-    cc += ["-Os", "-fuse-ld=lld", "-std=c11", "-Wall", "-Wextra", "-Werror",
+    cc += ["-Os", "-fno-asynchronous-unwind-tables", "-fuse-ld=lld", "-std=c11", "-Wall", "-Wextra", "-Werror",
            "-ffunction-sections", "-fdata-sections", "-Iinclude"]
     flags = ["-Wl,--as-needed,--gc-sections,--icf=safe,-z,noseparate-code", "-s", *libs, "-ldl"]
     result = {}
@@ -70,7 +70,7 @@ def build(root, triple, sysroots):
             assert data["needed"] and not any(
                 s.startswith(("libaui", "libgtk", "libQt", "libSDL", "libsystemd", "libdbus"))
                 for s in data["needed"])
-            assert data["bytes"] <= 100 * 1024
+            assert data["bytes"] <= 100_000
             assert (b"org.freedesktop.portal.FileChooser" in exe.read_bytes()) == (name != "form-linux")
             assert (b"g_thread_try_new" in exe.read_bytes()) == (name == "form")
         result[name] = data

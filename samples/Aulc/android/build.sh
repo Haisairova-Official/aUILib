@@ -28,14 +28,15 @@ printf '%s\n' '{ global: ANativeActivity_onCreate; local: *; };' > "$tmp/exports
     "$src/app.c" samples/Aulc/expr.c samples/Aulc/programmer.c "$out/libaui.a" -landroid -lm \
     -shared -s -Wl,--gc-sections,--icf=safe,--as-needed,-z,defs,-z,noseparate-code \
     -Wl,-z,max-page-size=16384,-z,common-page-size=16384,-u,ANativeActivity_onCreate \
-    -Wl,--version-script="$tmp/exports.map" -Wl,-Map="$out/Aulc.map" -o "$out/libaulc.so"
+    -Wl,--version-script="$tmp/exports.map" -Wl,-Map="$tmp/Aulc.map" -o "$tmp/libaulc.so"
+python3 tools/budget.py "$tmp/libaulc.so"
 
 "$tools/aapt2" compile --dir "$src/res" -o "$tmp/res.zip"
 "$tools/aapt2" link -I "$sdk/platforms/android-35/android.jar" \
     --manifest "$src/AndroidManifest.xml" -o "$tmp/raw.apk" "$tmp/res.zip"
 # The package manager extracts the compressed .so on install. Its ELF LOAD
 # segments remain compatible with both 4 KiB and 16 KiB Android page sizes.
-python3 -B - "$tmp/raw.apk" "$out/libaulc.so" <<'PY'
+python3 -B - "$tmp/raw.apk" "$tmp/libaulc.so" <<'PY'
 from pathlib import Path
 import sys
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -52,7 +53,7 @@ PY
     --out "$tmp/signed.apk" "$tmp/aligned.apk"
 "$tools/apksigner" verify "$tmp/signed.apk"
 "$tools/zipalign" -c 4 "$tmp/signed.apk"
-python3 -B - "$tmp/signed.apk" "$out/libaulc.so" <<'PY'
+python3 -B - "$tmp/signed.apk" "$tmp/libaulc.so" <<'PY'
 from pathlib import Path
 import sys
 from zipfile import ZipFile
@@ -62,5 +63,8 @@ with ZipFile(sys.argv[1]) as apk:
     assert not any(p.endswith(".dex") for p in apk.namelist())
     assert apk.read(lib) == Path(sys.argv[2]).read_bytes()
 PY
+python3 tools/budget.py "$tmp/signed.apk"
+mv -f "$tmp/libaulc.so" "$out/libaulc.so"
+mv -f "$tmp/Aulc.map" "$out/Aulc.map"
 mv -f "$tmp/signed.apk" "$out/Aulc.apk"
 printf '%s · %s B · ARM64 · no DEX\n' "$out/Aulc.apk" "$(wc -c < "$out/Aulc.apk")"

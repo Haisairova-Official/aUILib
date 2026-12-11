@@ -37,21 +37,41 @@
     call1 \fn,\reg
 .Lskip\@:
 .endm
-/* g_variant_new and friends have 32-bit returns for gboolean/int; AArch64
- * can zero-extend negative 32-bit C results, so explicitly sign-extend. */
+/* Sign-extend C int results and the caller's node count before 64-bit tests. */
 .macro sint reg
+#if defined(__x86_64__)
+    .ifc \reg,R
+    movsxd \reg,eax
+    .else
+    .ifc \reg,Y
+    movsxd \reg,ebp
+    .else
+    .error "sint requires R or Y"
+    .endif
+    .endif
+#else
     mv T,\reg
     writei T,SP,56
     readi \reg,SP,56
+#endif
 .endm
 .macro same str,label
+#if defined(__x86_64__)
+    .pushsection .rodata.str1.1,"aMS",%progbits,1
+#else
     .pushsection .rodata
+#endif
 .Lmatch\@: .asciz "\str"
     .popsection
     addr A1,.Lmatch\@
     call1 strcmp,U
+#if defined(__x86_64__)
+    test eax,eax
+    jz \label
+#else
     sint R
     bz R,\label
+#endif
 .endm
 /* Bridge header and in-place synthetic application root. */
 .equ CONN,0

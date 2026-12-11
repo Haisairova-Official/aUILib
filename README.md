@@ -1,6 +1,6 @@
 # aUILib
 
-aUILib 是一个手写汇编的 Fluent 风格 UI 库。Linux 核心面向 x86-64、AArch64 和 RV64GC，Windows 适配器面向 x86-64。连下图的演示程序 Material Studio 一起算，编译出来也不到 100 KB。
+aUILib 是一个手写汇编的 Fluent 风格 UI 库。Linux 核心面向 x86-64、AArch64 和 RV64GC，Windows 适配器面向 x86-64。连下图的演示程序 Material Studio 一起算，发布文件也在 **100,000 字节**以内。
 
 <img src="docs/material-studio.png" alt="Material Studio 在山景上绘制毛玻璃面板，可调节模糊半径和着色层透明度" width="560">
 
@@ -8,14 +8,14 @@ aUILib 是一个手写汇编的 Fluent 风格 UI 库。Linux 核心面向 x86-64
 
 ## 单文件分发
 
-把用到的汇编模块直接链接进应用，用户无需另装 aUILib。Linux x86-64 的只读目录预览为 **76,808 字节**，含 C 宿主、中文输入、剪贴板、拖放、系统目录选择、后台唤醒及滚动日志。运行依赖系统 Wayland、xkbcommon、Pango/Cairo、GLib、GObject 和 libc。系统选择器不可用时可以手动输入。
+把用到的汇编模块直接链接进应用，用户无需另装 aUILib。Linux x86-64 的只读目录预览含 C 宿主、中文输入、剪贴板、拖放、系统目录选择、后台唤醒及滚动日志，当前体积见[稳定性验收](docs/stability.md)。运行依赖系统 Wayland、xkbcommon、Pango/Cairo、GLib、GObject 和 libc。系统选择器不可用时可以手动输入。
 
 ```sh
 sh examples/form/linux.sh build/form profiles/tea-preview.json
 ./build/form/example
 ```
 
-[各目标实测和复建](docs/release.md) · [平台进度和待验项目](docs/next-plan.md) · [表单控件](docs/forms.md) · [系统服务](docs/services.md) · [移动端增量](docs/mobile-cost.md)
+[当前验收和复建](docs/stability.md) · [P11 发布记录](docs/release.md) · [表单控件](docs/forms.md) · [系统服务](docs/services.md) · [移动端增量](docs/mobile-cost.md)
 
 ## Linux 原生输入示例
 
@@ -58,15 +58,15 @@ python3 build.py static --manifest profiles/form.json --output build/form
 
 ## 有多小
 
-以下是 Material Studio 配置的文件大小，未经压缩，不含系统库和字体。其他配置的门槛见[发布记录](docs/release.md)。
+以下是 Material Studio 配置的文件大小，未经压缩，不含系统库和字体。发布上限按十进制 **100,000 字节**计算，不能通过 `--budget` 放宽。静态开发归档按最终链接进应用的内容计量。
 
 | x86-64 | 动态库 | 加上演示程序 |
 | --- | ---: | ---: |
-| Windows | 新版本待测 | 新版本待测 |
+| Windows（本机运行） | 8,192 B | 72,192 B |
 | Linux（Wayland + X11，常规链接） | 13,728 B | 82,944 B |
 | Linux（Wayland + X11，--compact） | 12,992 B | 78,112 B |
 
-Linux x86-64 下使用 LLD 紧凑链接，纯栅格版本为 2,984 B，按钮版本为 3,688 B，不含平台适配器的全量核心库为 15,000 B。以上大小取决于本机工具链。
+以上大小取决于工具链。[Windows 本机验收](docs/windows-validation.md)记录缩放、窗口操作、DWM 和资源检查；[稳定性验收](docs/stability.md)记录 Linux 全量配置、单文件示例及预算回归。
 
 ## 跑起来
 
@@ -92,7 +92,7 @@ python3 build.py demo
 
 ## 接下来
 
-[P5–P11 开发计划](docs/next-plan.md)列出 ARM64、RISC-V 64、Android 和 iOS 的移植顺序，以及控件、无障碍和体积验收条件。[跨架构构建](docs/architectures.md)已在 Linux 三种架构验证全部 38 个核心模块，ARM64 和 RV64 目前使用 QEMU，完整桌面 SDK 仍面向 x86-64。
+[P12–P18 计划](docs/roadmap.md)中，接下来是 Windows 表单后端、按需控件和真实应用替换评估。[跨架构构建](docs/architectures.md)已在 Linux 三种架构验证全部 38 个核心模块，ARM64 和 RV64 目前使用 QEMU，完整桌面 SDK 仍面向 x86-64。
 
 niri 26.04 上已验证平铺切换和桌面模糊。接下来要在 Hyprland 上实测平铺切换，在 KDE Plasma 上实测桌面模糊。这两项目前只做过模拟测试。
 

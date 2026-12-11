@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 from tools import manifest, modules, platforms, targets
+from tools.budget import RELEASE_LIMIT
 from arch_win64 import IMPORTS
 
 BASE = json.loads((ROOT / "tests/arch-baseline.json").read_text())
@@ -71,7 +72,7 @@ class Profile:
     name: str
     source: str
     options: tuple = ()
-    budget: int = 102400
+    budget: int = RELEASE_LIMIT
 
 
 def platform_options(names):
@@ -94,7 +95,8 @@ def matrix(triple):
             check(json.loads((ROOT / spec["manifest"]).read_text()) == spec["input"],
                   name, "frozen manifest changed")
             if name not in skipped:
-                rows.append(Profile(name, spec["manifest"], tuple(spec["options"]), spec["budget_bytes"]))
+                rows.append(Profile(name, spec["manifest"], tuple(spec["options"]),
+                                    min(spec["budget_bytes"], RELEASE_LIMIT)))
         rows.append(Profile("desktop", "profiles/wayland-desktop.json", (), 65536))
         subset = () if len(linux) == len(supported) else platform_options(sorted(supported))
         rows.append(Profile("all-linux", ALL_LINUX, ("--full", *subset)))
@@ -317,7 +319,7 @@ def build_one(args, triple, root, profile):
             # Preserve the upstream limit and obtain section data for failures.
             # Diagnostic builds stay failures even if the diagnostic link succeeds.
             over = re.search(r"(\d+) bytes exceeds (\d+) byte budget", str(e))
-            if static or not over:
+            if static or not over or int(over[1]) > RELEASE_LIMIT:
                 raise
             result["build_budget_failure"] = {"bytes": int(over[1]), "limit": int(over[2])}
             read(*cmd, "--budget", over[1], env=env)
@@ -358,7 +360,8 @@ def build_one(args, triple, root, profile):
                 spec = BASE["profiles"][profile.name]
                 check(sorted(sources) == sorted(spec["sources"]) and sorted(selected) == spec["platforms"]
                       and sorted(enabled) == spec["modules"] and data["exports"] == spec["exports"]
-                      and data["needed"] == spec["needed"] and meta["budget_bytes"] == spec["budget_bytes"]
+                      and data["needed"] == spec["needed"]
+                      and meta["budget_bytes"] == min(spec["budget_bytes"], RELEASE_LIMIT)
                       and meta["window_state_bytes"] == spec["window_state_bytes"], name, "frozen ABI or graph")
                 data["delta_from_baseline"] = data["bytes"] - spec["bytes"]
             result["dynamic"] = data

@@ -6,6 +6,7 @@ import subprocess as sp
 import struct
 from .modules import definitions, EXTENSIONS
 from .platforms import PRIVATE, libraries
+from .budget import RELEASE_LIMIT, enforce_release_budget
 
 def macho_sizes(path):
     """Read section sizes without assuming GNU size is installed alongside Xcode."""
@@ -62,6 +63,11 @@ def report(path, objects, selected, adapters, budget, strict, windows, target=No
     else:
         deps = re.findall(r"\(NEEDED\).*?\[(.*?)\]",read(prefix+"readelf","-d",path))
     actual = path.stat().st_size
+    if not static:
+        # Profile warnings never relax the absolute shipping limit.
+        enforce_release_budget(actual)
+        if budget is not None and not 1 <= budget <= RELEASE_LIMIT:
+            raise ValueError(f"release budget must be between 1 and {RELEASE_LIMIT} bytes")
     data = dict(target=target,file=path.name,bytes=actual,budget_bytes=budget,window_state_bytes=state_bytes,
                 modules=sorted(selected),extensions=sorted(EXTENSIONS.keys() & selected),platforms=adapters,objects=sizes,
                 private_platforms=sorted(PRIVATE.intersection(adapters)),

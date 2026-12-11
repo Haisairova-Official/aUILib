@@ -9,6 +9,7 @@ import ast
 from contextlib import contextmanager
 import os
 from pathlib import Path
+import re
 import select
 import shlex
 import shutil
@@ -22,6 +23,10 @@ ROOT = HERE.parents[1]
 APATH = "/org/a11y/atspi/accessible/"
 REGISTRY = "org.a11y.atspi.Registry"
 WARN = ["-O2", "-Wall", "-Wextra", "-Werror"]
+MISSING_CACHE = re.compile(
+    r'\(process:[1-9][0-9]*\): dbind-WARNING \*\*: [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}: '
+    r'AT-SPI: Error in GetItems, sender=:[0-9]+\.[0-9]+, '
+    r'error=Object does not exist at path “/org/a11y/atspi/cache”')
 
 
 @contextmanager
@@ -76,7 +81,23 @@ def wait_desktop(env, expected):
     raise RuntimeError("registry did not reach expected state")
 
 
-def trial(env, command, client, explicit):
+def run_client(client, env, allow_missing_cache=False):
+    if not allow_missing_cache:
+        sp.run([client], env=env, check=True, timeout=15)
+        return
+    # Only the external libatspi client gets this fallback. The assembly host
+    # keeps fatal-warnings, and unexpected client diagnostics still fail.
+    client_env = dict(env, G_DEBUG="fatal-criticals")
+    result = sp.run([client], env=client_env, stderr=sp.PIPE, text=True, timeout=15)
+    sys.stderr.write(result.stderr)
+    sys.stderr.flush()
+    result.check_returncode()
+    for message in result.stderr.splitlines():
+        if message and not MISSING_CACHE.fullmatch(message):
+            raise AssertionError(f"unexpected libatspi client diagnostic: {message}")
+
+
+def trial(env, command, client, explicit, allow_missing_cache=False):
     with server([*command, *([env["AT_SPI_BUS_ADDRESS"]] if explicit else [])], env) as host:
         name = line(host)
         assert name.startswith(":")
@@ -93,7 +114,7 @@ def trial(env, command, client, explicit):
         assert "org.a11y.atspi.Text" not in call(
             env, name, APATH+"14", "org.a11y.atspi.Accessible.GetInterfaces")
         assert "click" in call(env, name, APATH+"12", "org.a11y.atspi.Action.GetActions")
-        sp.run([client], env=env, check=True, timeout=15)
+        run_client(client, env, allow_missing_cache)
         assert host.wait(timeout=5) == 0
         wait_desktop(env, None)
 
@@ -119,6 +140,10 @@ def main():
     parser.add_argument("--sysroots", type=Path)
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--registry", type=Path)
+    parser.add_argument(
+        "--allow-missing-cache", action="store_true",
+        help="allow only libatspi's missing Cache.GetItems warning; checks direct "
+             "interface fallback, not Cache compatibility (default: strict warnings)")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
@@ -152,13 +177,15 @@ def main():
                 for arch, command in commands.items():
                     print(f"{arch} private AT-SPI desktop", flush=True)
                     for n in range(args.rounds):
-                        trial(env, command, client, explicit=(n % 2 == 1))
+                        trial(env, command, client, explicit=(n % 2 == 1),
+                              allow_missing_cache=args.allow_missing_cache)
                     sp.run([*command, env["AT_SPI_BUS_ADDRESS"], "cycles"],
                            env=env, timeout=20, check=True)
                     wait_desktop(env, None)
                 # Also test explicit bus selection on a single-round invocation.
                 if args.rounds == 1:
-                    trial(env, commands["native"], client, explicit=True)
+                    trial(env, commands["native"], client, explicit=True,
+                          allow_missing_cache=args.allow_missing_cache)
         # Terminate a separate disposable bus, with all three clients blocked
         # in dispatch, and ensure they can detect EOF and release their state.
         from contextlib import ExitStack
