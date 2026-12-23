@@ -11,17 +11,20 @@ typedef struct {
     char input[513];
     long double previous;
     int radians;
+    Bindings fixed;
 } Expression;
 typedef struct {
     Expression edit, log[SAVED], draft;
-    int count, recall, caret, done, error, steps, first, lines, overflow;
-    long double result, ans;
+    int count, recall, caret, done, error, steps, first, lines, overflow, equation;
+    long double result, ans, vars[3];
     char output[80], row[ROWS][128];
 } Formula;
 
 static const char *issue(int code) {
-    static const char *const errors[] = {"",           "检查算式", "不能除以零",
-                                         "超出定义域", "数值溢出", "算式太长或嵌套过深"};
+    static const char *const errors[] = {"",           "检查算式",        "不能除以零",
+                                         "超出定义域", "数值溢出",        "算式太长或嵌套过深",
+                                         "无实数解",   "无穷多解",        "不支持此类方程或嵌套",
+                                         "未找到实根", "请使用 X、Y 或 Z"};
     return errors[code];
 }
 
@@ -36,8 +39,21 @@ static void preview(Formula *f, int submit) {
     size_t at = 0;
     f->lines = 0;
     const char *s = f->edit.input;
-    f->error =
-        *s ? expr_eval(s, !f->edit.radians, f->edit.previous, &f->result, &at, record_step, f) : 0;
+    f->equation = strpbrk(s, "=;") != NULL;
+    if (f->equation && !submit) {
+        f->error = 0;
+        strcpy(f->output, "SOLVE");
+        return;
+    }
+    if (f->equation) {
+        f->error = expr_solve(s, !f->edit.radians, f->edit.previous, &f->result, &at, f->vars,
+                              f->output, &f->edit.fixed);
+        if (f->error == EQ_MANY)
+            return;
+    } else
+        f->error = *s ? expr_calculate(s, !f->edit.radians, f->edit.previous, &f->result, &at,
+                                       record_step, f, f->vars, NULL)
+                      : 0;
     if (!*s) {
         f->result = 0;
         strcpy(f->output, "0");
@@ -46,12 +62,20 @@ static void preview(Formula *f, int submit) {
         if (!submit && f->error == 1)
             strcpy(f->output, "…");
         else {
+#ifdef __ANDROID__
+            /* The native editor places the caret at the failing token. A
+             * byte offset into an internal template would mislead the user. */
+            strcpy(f->output, issue(f->error));
+#else
             snprintf(f->output, sizeof f->output, "%s · 第 %zu 位", issue(f->error), at + 1);
-            if (submit)
+#endif
+            if (submit && f->error < EQ_NONE)
                 f->caret = (int)at;
         }
     } else {
-        snprintf(f->output, sizeof f->output, "%.15Lg", f->result == 0 ? 0.L : f->result);
+        if (!f->equation)
+            snprintf(f->output, sizeof f->output, strstr(s, "d(") ? "%.10Lg" : "%.15Lg",
+                     f->result == 0 ? 0.L : f->result);
         if (submit && !f->done) {
             f->done = 1;
             f->ans = f->result;
@@ -104,6 +128,7 @@ static void formula_action(Formula *f, int key, const char *token, int wide) {
     } else {
         f->recall = 0;
         if (key == 'C') {
+            f->edit.fixed.mask = 0;
             *s = 0;
             f->caret = 0;
             f->edit.previous = f->ans;

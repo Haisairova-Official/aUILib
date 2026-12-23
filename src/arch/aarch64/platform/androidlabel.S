@@ -110,7 +110,14 @@ function aui_android_label
     cbnz w0, .LnoFrame
 
     ldr x1, [sp, 160]
+#ifdef AULC_BMP_LABELS
+    /* Only the Aulc keypad's built-in BMP strings reach this path.
+     * They contain neither NUL nor supplementary code points. */
+    jni 167                         /* NewStringUTF */
+    cbz x0, .Lfailed
+#else
     bl .Lstring
+#endif
     mov x21, x0
     klass TextPaint
     mov w1, 129                    /* ANTI_ALIAS | SUBPIXEL_TEXT */
@@ -124,6 +131,14 @@ function aui_android_label
     scvtf s0, w1
     str s0, [sp]
     method x24,setTextSize,floatVoid
+#ifdef AULC_BMP_LABELS
+    ldr w1, [x22, 12]
+    cmp w1, 600
+    b.lt .Lposition
+    mov w1, 1
+    str x1, [sp]
+    method x24,setFakeBoldText,boolVoid
+#else
     ldr x1, [x22]
     cbnz x1, 1f
     ldr w2, [x22, 12]
@@ -158,6 +173,7 @@ function aui_android_label
     method x21,toString,stringResult,36
     mov x21, x0
     klass TextPaint
+#endif
 .Lposition:
     ldr w1, [x22, 20]
     movi v0.2s, 0
@@ -280,6 +296,7 @@ function aui_android_label
     ldr x30, [sp, 56]
     ret
 
+#ifndef AULC_BMP_LABELS
 /* Decode a non-null UTF-8 byte sequence without using Modified UTF-8 for
  * user text. Both a label and its optional family can contain non-BMP text. */
 .Lstring:
@@ -310,6 +327,7 @@ function aui_android_label
     ldr x30, [sp, 56]
     ret
 
+#endif
 /* x19 env, x20 table, x27 class. Keep the JNI float result across
  * ExceptionCheck as well as the integer or object result. */
 .Linvoke:
@@ -372,22 +390,31 @@ endfunc aui_android_label
 
 .section .rodata.str1.1,"aMS",%progbits,1
 .LTextPaint:      .asciz "android/text/TextPaint"
+#ifdef AULC_BMP_LABELS
+.LsetFakeBoldText: .asciz "setFakeBoldText"
+.LboolVoid:        .asciz "(Z)V"
+#else
 .LTypeface:       .asciz "android/graphics/Typeface"
+#endif
 .LConfig:         .asciz "android/graphics/Bitmap$Config"
 .LBitmap:         .asciz "android/graphics/Bitmap"
 .LCanvas:         .asciz "android/graphics/Canvas"
+#ifndef AULC_BMP_LABELS
 .LUtils:          .asciz "android/text/TextUtils"
 .LTruncate:       .asciz "android/text/TextUtils$TruncateAt"
 .LString:         .asciz "java/lang/String"
 .LObject:         .asciz "java/lang/Object"
 .Lutf8:           .asciz "UTF-8"
+#endif
 .Linit:           .asciz "<init>"
 .LsetColor:       .asciz "setColor"
 .LsetTextSize:    .asciz "setTextSize"
+#ifndef AULC_BMP_LABELS
 .Lcreate:         .asciz "create"
 .LsetTypeface:    .asciz "setTypeface"
 .Lellipsize:      .asciz "ellipsize"
 .LtoString:       .asciz "toString"
+#endif
 .LmeasureText:    .asciz "measureText"
 .Lascent:         .asciz "ascent"
 .Ldescent:        .asciz "descent"
@@ -397,20 +424,28 @@ endfunc aui_android_label
 .Lrecycle:        .asciz "recycle"
 .LdrawText:       .asciz "drawText"
 .LARGB_8888:      .asciz "ARGB_8888"
+#ifndef AULC_BMP_LABELS
 .LEND:            .asciz "END"
+#endif
 .LvoidResult:     .asciz "()V"
 .LintVoid:        .asciz "(I)V"
 .LfloatVoid:      .asciz "(F)V"
 .LfloatResult:    .asciz "()F"
+#ifndef AULC_BMP_LABELS
 .LstringResult:   .asciz "()Ljava/lang/String;"
 .LbytesCtor:      .asciz "([BLjava/lang/String;)V"
+#endif
 .LcanvasCtor:     .asciz "(Landroid/graphics/Bitmap;)V"
 .LmeasureResult:  .asciz "(Ljava/lang/String;)F"
 .LpixelsVoid:     .asciz "([IIIIIII)V"
 .LconfigField:    .asciz "Landroid/graphics/Bitmap$Config;"
+#ifndef AULC_BMP_LABELS
 .LtruncateField:  .asciz "Landroid/text/TextUtils$TruncateAt;"
 .LfaceCtor:       .asciz "(Ljava/lang/String;I)Landroid/graphics/Typeface;"
 .LfaceResult:     .asciz "(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
+#endif
 .LbitmapCtor:     .asciz "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;"
 .LdrawVoid:       .asciz "(Ljava/lang/String;FFLandroid/graphics/Paint;)V"
+#ifndef AULC_BMP_LABELS
 .LellipsisResult: .asciz "(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;"
+#endif
